@@ -146,8 +146,7 @@ function initConfigurator() {
     const car = currentCar();
     const extras = EXTRAS.filter((e) => state.extras.has(e.id)).map((e) => e.name);
     $("sp-topic").value = `BMW ${car.engine} – ${STAGES[state.stage].name}${extras.length ? " + " + extras.join(", ") : ""}`;
-    updateBooking();
-    $("termin").scrollIntoView({ behavior: "smooth" });
+    showPanel("termin");
   });
   refreshSelects();
 }
@@ -197,7 +196,8 @@ function renderSlots() {
 function updateBooking() {
   const ok = chosenDay && chosenSlot;
   const topic = $("sp-topic").value.trim() || "Werkstatttermin";
-  const text = ok ? `Hallo S-Power, ich hätte gerne einen Termin am ${dayLabel(chosenDay)} um ${chosenSlot} Uhr. Anliegen: ${topic}` : "";
+  const shuttle = $("sp-shuttle").checked ? " Ersatzwagen bzw. Hol- und Bringservice gewünscht." : "";
+  const text = ok ? `Hallo S-Power, ich hätte gerne einen Termin am ${dayLabel(chosenDay)} um ${chosenSlot} Uhr. Anliegen: ${topic}.${shuttle}` : "";
   $("sp-summary").textContent = ok ? `${dayLabel(chosenDay)}, ${chosenSlot} Uhr · ${topic}` : "Noch kein Termin gewählt.";
   for (const [id, href] of [["sp-book-wa", `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`],
     ["sp-book-mail", `mailto:${MAIL}?subject=${encodeURIComponent("Terminanfrage")}&body=${encodeURIComponent(text)}`]]) {
@@ -210,10 +210,144 @@ function initCalendar() {
   $("sp-prev").addEventListener("click", () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderCalendar(); });
   $("sp-next").addEventListener("click", () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCalendar(); });
   $("sp-topic").addEventListener("input", updateBooking);
+  $("sp-shuttle").addEventListener("change", updateBooking);
   renderCalendar();
   updateBooking();
 }
 
+// ---------- Menü: Bereiche einblenden ----------
+const PANELS = ["leistungen", "konfigurator", "termin", "ueber", "status"];
+function showPanel(id, scroll = true) {
+  if (!PANELS.includes(id)) return;
+  document.querySelectorAll(".sp-tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.panel === id)));
+  document.querySelectorAll(".sp-panel").forEach((p) => (p.hidden = p.id !== id));
+  $("sp-intro").hidden = true;
+  if (scroll) history.replaceState(null, "", "#" + id);
+  if (scroll) document.querySelector(".sp-menu").scrollIntoView({ behavior: "smooth" });
+}
+function initMenu() {
+  document.querySelectorAll(".sp-tab").forEach((t) => t.addEventListener("click", () => showPanel(t.dataset.panel)));
+  showPanel(PANELS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "leistungen", false);
+}
+function bookFor(topic) {
+  $("sp-topic").value = topic;
+  updateBooking();
+  showPanel("termin");
+}
+
+// ---------- Werkstatt-Leistungen (Beispielpreise) ----------
+const SERVICES = [
+  { ico: "🛢️", name: "Jahresservice & Ölwechsel", text: "Service nach Herstellervorgabe inkl. Öl, Filter und Serviceheft-Eintrag – Ihre Garantie bleibt erhalten.", from: 149 },
+  { ico: "✅", name: "§57a Pickerl-Überprüfung", text: "Wiederkehrende Begutachtung direkt bei uns, Mängel beheben wir gleich mit.", from: 69 },
+  { ico: "🛑", name: "Bremsen", text: "Bremsbeläge, Scheiben und Bremsflüssigkeit – inklusive Prüfstand-Test.", from: 189 },
+  { ico: "🛞", name: "Reifen & Einlagerung", text: "Reifenwechsel, Wuchten, Einlagerung und Achsvermessung.", from: 39 },
+  { ico: "💻", name: "Fehlerdiagnose", text: "Motorkontrollleuchte an? Auslesen und Analyse mit Herstellertester.", from: 59 },
+  { ico: "❄️", name: "Klimaservice", text: "Kältemittel absaugen, prüfen, neu befüllen und Desinfektion.", from: 99 },
+  { ico: "⚙️", name: "Zahnriemen & Steuerkette", text: "Wechsel inkl. Wasserpumpe und Spanner – mit Fixpreis vorab.", from: 490 },
+  { ico: "🔋", name: "Batterie & Elektrik", text: "Batterietest, Tausch und Anlernen ans Fahrzeug, Lichtcheck.", from: 49 },
+  { ico: "🌫️", name: "Auspuff & Kupplung", text: "Reparatur und Tausch von Auspuffanlage, Kupplung und Zweimassenschwungrad.", from: 129 },
+];
+function initServices() {
+  $("sp-services").innerHTML = SERVICES.map((sv, i) => `
+    <article class="sp-service">
+      <span class="ico" aria-hidden="true">${sv.ico}</span>
+      <h3>${esc(sv.name)}</h3>
+      <p>${esc(sv.text)}</p>
+      <span class="from">ab ${eur(sv.from)}</span>
+      <button class="sp-btn sp-outline sp-mini" data-book="${i}">Termin buchen</button>
+    </article>`).join("");
+  $("sp-services").querySelectorAll("[data-book]").forEach((b) =>
+    b.addEventListener("click", () => bookFor(SERVICES[Number(b.dataset.book)].name)));
+}
+
+// ---------- Über uns: Bewertungen & FAQ (Beispieldaten) ----------
+const REVIEWS = [
+  { name: "Markus T.", car: "BMW 340i", text: "Stage 1 und Service an einem Tag erledigt, Preis wie vereinbart. Top Beratung!" },
+  { name: "Sandra K.", car: "VW Golf", text: "Pickerl und Bremsen gemacht – über den Live-Status wusste ich immer, wann ich mein Auto holen kann." },
+  { name: "Emre Y.", car: "BMW M240i", text: "Endlich eine Werkstatt, die erklärt, was sie macht. Den Fahrzeug-Check gleich aufs Handy bekommen." },
+];
+const FAQ = [
+  ["Verliere ich die Herstellergarantie, wenn ich nicht zur Markenwerkstatt gehe?", "Nein. Wir arbeiten nach Herstellervorgabe mit Originalteilen oder gleichwertigen Teilen und tragen das Service ins (digitale) Serviceheft ein."],
+  ["Bekomme ich einen Ersatzwagen?", "Ja, auf Anfrage stellen wir einen Ersatzwagen bereit oder holen Ihr Auto im 23. Bezirk ab und bringen es zurück."],
+  ["Wie lange dauert ein Pickerl?", "Meist rund eine Stunde. Sie können bei uns warten – Kaffee und WLAN inklusive."],
+  ["Ist Chiptuning legal?", "Ja, wenn die Änderung geprüft und eingetragen wird. Das übernehmen wir für Sie inklusive Gutachten."],
+  ["Wie kann ich bezahlen?", "Bar, mit Bankomat- oder Kreditkarte und per Überweisung."],
+];
+function initAbout() {
+  $("sp-reviews").innerHTML = REVIEWS.map((r) => `
+    <blockquote class="sp-review"><span class="stars" aria-label="5 von 5 Sternen">★★★★★</span>
+      <p>„${esc(r.text)}“</p><cite>${esc(r.name)} · ${esc(r.car)}</cite></blockquote>`).join("");
+  $("sp-faq").innerHTML = FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
+}
+
+// ---------- Innovation: Auftrag live verfolgen + digitaler Fahrzeug-Check (Demo) ----------
+const DEMO_ORDER = {
+  no: "SP-24117", car: "BMW 340i (F30) · W-12345X", eta: "heute ca. 16:30",
+  steps: [
+    ["Fahrzeug angenommen", "08:05 · Schlüssel übergeben"],
+    ["Diagnose & Fahrzeug-Check", "09:10 · Ergebnis siehe Fahrzeug-Check"],
+    ["Ihre Freigabe", "Bitte Zusatzarbeiten unten freigeben"],
+    ["Reparatur läuft", ""],
+    ["Qualitätskontrolle & Probefahrt", ""],
+    ["Abholbereit", ""],
+  ],
+  now: 2,
+  checks: [
+    { l: "g", name: "Motoröl & Filter", note: "Service laut Auftrag", price: 0 },
+    { l: "g", name: "Beleuchtung", note: "Alles in Ordnung", price: 0 },
+    { l: "y", name: "Bremsbeläge vorne", note: "Noch ca. 3 mm – Tausch in den nächsten 3.000 km empfohlen", price: 189, id: "brakes" },
+    { l: "r", name: "Wischerblätter", note: "Gerissen – Sicht bei Regen eingeschränkt", price: 39, id: "wipers" },
+    { l: "y", name: "Klimaanlage", note: "Kühlleistung schwach – Klimaservice empfohlen", price: 99, id: "ac" },
+  ],
+  base: 249,
+};
+const approvals = new Map();
+function renderTrack() {
+  const o = DEMO_ORDER;
+  const extra = o.checks.filter((c) => approvals.get(c.id) === true).reduce((s, c) => s + c.price, 0);
+  const open = o.checks.filter((c) => c.id && !approvals.has(c.id)).length;
+  const now = open ? o.now : o.now + 1;
+  $("sp-track").innerHTML = `
+    <div class="sp-track-grid">
+      <div class="sp-card">
+        <div class="sp-track-head"><strong>${esc(o.car)}</strong><span class="sp-eta">Fertig: ${esc(o.eta)}</span></div>
+        <ol class="sp-steps">${o.steps.map(([t, sub], i) => `
+          <li class="${i < now ? "done" : i === now ? "now" : ""}"><span class="dot"></span>${esc(t)}
+            ${i === now && !open && i === o.now + 1 ? "<small>Gerade gestartet – danke für Ihre Freigabe</small>" : sub ? `<small>${esc(sub)}</small>` : ""}</li>`).join("")}
+        </ol>
+      </div>
+      <div class="sp-card">
+        <h3>Digitaler Fahrzeug-Check</h3>
+        ${o.checks.map((c) => `
+          <div class="sp-check-item">
+            <span class="sp-light ${c.l}" aria-label="${{ g: "in Ordnung", y: "bald nötig", r: "dringend" }[c.l]}"></span>
+            <div><strong>${esc(c.name)}</strong><p>${esc(c.note)}${c.price ? ` · ${eur(c.price)}` : ""}</p></div>
+            <div class="act">${!c.id ? "" : approvals.get(c.id) === true ? '<span class="sp-approved">✓ Freigegeben</span>'
+              : approvals.get(c.id) === false ? '<span class="sp-declined">Später</span>'
+              : `<button class="sp-btn sp-mini" data-ok="${c.id}">Freigeben</button><button class="sp-btn sp-outline sp-mini" data-no="${c.id}">Später</button>`}</div>
+          </div>`).join("")}
+        <div class="sp-total"><span>Voraussichtlich gesamt</span><strong>${eur(o.base + extra)}</strong></div>
+      </div>
+    </div>`;
+  $("sp-track").querySelectorAll("[data-ok]").forEach((b) => b.addEventListener("click", () => { approvals.set(b.dataset.ok, true); renderTrack(); }));
+  $("sp-track").querySelectorAll("[data-no]").forEach((b) => b.addEventListener("click", () => { approvals.set(b.dataset.no, false); renderTrack(); }));
+}
+function initTracker() {
+  const show = () => {
+    const v = $("sp-order").value.trim().toUpperCase();
+    const box = $("sp-track");
+    box.classList.remove("hidden");
+    if (v === DEMO_ORDER.no) renderTrack();
+    else box.innerHTML = '<p class="sp-card sp-muted">Diese Auftragsnummer kennen wir nicht. In der Demo funktioniert nur SP-24117.</p>';
+  };
+  $("sp-track-form").addEventListener("submit", (e) => { e.preventDefault(); show(); });
+  $("sp-demo").addEventListener("click", () => { $("sp-order").value = DEMO_ORDER.no; show(); });
+}
+
 // ---------- Start ----------
+initMenu();
+initServices();
+initAbout();
+initTracker();
 initCalendar();
 loadCars().then(initConfigurator);

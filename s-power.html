@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>S-Power – Performance &amp; Tuning</title>
+  <title>S-Power – KFZ Reparatur &amp; Tuning in Wien-Liesing</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="s-power.css">
 </head>
@@ -11,28 +11,50 @@
 
   <!-- ===== Logo ===== -->
   <header class="sp-header">
-    <img src="images/s-power-logo.svg" alt="S-Power" class="sp-logo">
-    <p class="sp-tagline">Werkstatt · Performance · Tuning</p>
+    <img src="images/s-power-logo.png" alt="S-Power KFZ Reparatur" class="sp-logo" width="700" height="302">
   </header>
 
-  <!-- ===== Bild ===== -->
+  <!-- ===== Werkstattfoto ===== -->
   <section class="sp-hero" aria-label="Werkstatt">
-    <img src="https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1600&q=80"
-         alt="Auto in der Werkstatt" class="sp-hero-img" loading="eager"
+    <img src="https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1800&q=80"
+         alt="Auto in der Werkstatt" class="sp-hero-img"
          onerror="this.parentElement.classList.add('no-img')">
     <div class="sp-hero-text">
-      <h1>Mehr Leistung.<br><span>Ehrlich gemacht.</span></h1>
-      <p>Service, Diagnose und Software-Optimierung für BMW – direkt in Wien-Liesing.</p>
-      <a href="#konfigurator" class="sp-btn">Zum Tuning-Konfigurator</a>
+      <h1>Ihre Werkstatt<br><span>in Wien-Liesing.</span></h1>
+      <p>Service, Reparatur, Pickerl und Performance-Tuning – ehrlich, schnell und mit Fixpreis.</p>
+      <div class="sp-hero-facts">
+        <span>★ 4,9 Google</span><span>§57a Pickerl</span><span>Alle Marken</span>
+      </div>
     </div>
   </section>
 
-  <main>
+  <!-- ===== Menü ===== -->
+  <nav class="sp-menu" aria-label="Bereiche">
+    <div class="sp-menu-inner" role="tablist">
+      <button role="tab" class="sp-tab" data-panel="leistungen" aria-selected="false">Werkstatt-Leistungen</button>
+      <button role="tab" class="sp-tab" data-panel="konfigurator" aria-selected="false">Tuning-Konfigurator</button>
+      <button role="tab" class="sp-tab" data-panel="termin" aria-selected="false">Termin buchen</button>
+      <button role="tab" class="sp-tab" data-panel="ueber" aria-selected="false">Über uns &amp; Bewertungen</button>
+      <button role="tab" class="sp-tab sp-tab-new" data-panel="status" aria-selected="false">Auftrag live verfolgen <em>Neu</em></button>
+    </div>
+  </nav>
+
+  <main id="sp-panels">
+    <p class="sp-intro sp-muted" id="sp-intro">Wählen Sie oben einen Bereich.</p>
+
+    <!-- ===== Leistungen ===== -->
+    <section class="sp-section sp-panel" id="leistungen" role="tabpanel" hidden>
+      <h2 class="sp-h2">Werkstatt-<span>Leistungen</span></h2>
+      <p class="sp-muted sp-lead">Alle Marken, alle Baujahre. Sie bekommen vorab einen Fixpreis – ohne Überraschungen bei der Abholung.</p>
+      <div class="sp-services" id="sp-services"></div>
+      <p class="sp-muted sp-small">Preise inkl. 20 % USt., Material nach Fahrzeug. Alle Preise sind Beispielwerte.</p>
+    </section>
+
     <!-- ===== Tuning-Konfigurator ===== -->
-    <section class="sp-section" id="konfigurator">
+    <section class="sp-section sp-panel" id="konfigurator" role="tabpanel" hidden>
       <h2 class="sp-h2">Tuning-<span>Konfigurator</span></h2>
-      <p class="sp-muted">Fahrzeug wählen, Stufe und Extras auswählen – du siehst sofort Leistung und Richtpreis.
-        Fahrzeuge aus der BMW-Datenbank, Tuning-Werte und Preise sind Beispielwerte.</p>
+      <p class="sp-muted sp-lead">Fahrzeug wählen, Stufe und Extras auswählen – Sie sehen sofort Leistung und Richtpreis.
+        Fahrzeuge aus unserer BMW-Datenbank, Tuning-Werte und Preise sind Beispielwerte.</p>
 
       <div class="sp-config">
         <div class="sp-card">
@@ -63,9 +85,10 @@
       </div>
     </section>
 
-    <!-- ===== Kalender ===== -->
-    <section class="sp-section" id="termin">
+    <!-- ===== Termin ===== -->
+    <section class="sp-section sp-panel" id="termin" role="tabpanel" hidden>
       <h2 class="sp-h2">Termin <span>buchen</span></h2>
+      <p class="sp-muted sp-lead">Tag und Uhrzeit wählen, Anliegen eintragen – die Anfrage geht direkt per WhatsApp oder E-Mail an uns.</p>
       <div class="sp-booking">
         <div class="sp-card sp-cal">
           <div class="sp-cal-head">
@@ -82,8 +105,9 @@
           <h3 id="sp-day-title">Tag wählen</h3>
           <div class="sp-slots" id="sp-slots"><p class="sp-muted">Bitte zuerst einen Tag im Kalender wählen.</p></div>
           <label>Anliegen
-            <input type="text" id="sp-topic" maxlength="120" placeholder="z. B. Service, Stage 1, Diagnose">
+            <input type="text" id="sp-topic" maxlength="120" placeholder="z. B. Service, Pickerl, Stage 1">
           </label>
+          <label class="sp-check"><input type="checkbox" id="sp-shuttle"> Ersatzwagen / Hol- und Bringservice gewünscht</label>
           <p class="sp-muted sp-small" id="sp-summary">Noch kein Termin gewählt.</p>
           <div class="sp-row">
             <a class="sp-btn" id="sp-book-wa" href="#" target="_blank" rel="noopener">Per WhatsApp anfragen</a>
@@ -91,6 +115,49 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ===== Über uns & Bewertungen ===== -->
+    <section class="sp-section sp-panel" id="ueber" role="tabpanel" hidden>
+      <h2 class="sp-h2">Über <span>uns</span></h2>
+      <div class="sp-about">
+        <div>
+          <p class="sp-lead">S-Power ist eine freie KFZ-Werkstatt in Wien-Liesing. Seit über 10 Jahren reparieren, warten und optimieren wir
+            Fahrzeuge aller Marken – mit besonderem Herz für BMW. Bei uns sprechen Sie direkt mit dem Mechaniker, der an Ihrem Auto arbeitet.</p>
+          <ul class="sp-usps">
+            <li><strong>Fixpreis vorab</strong> – keine versteckten Kosten</li>
+            <li><strong>Herstellergarantie bleibt</strong> – Service nach Herstellervorgabe</li>
+            <li><strong>Originalteile</strong> oder geprüfte Qualitätsteile</li>
+            <li><strong>Ersatzwagen</strong> und Hol- &amp; Bringservice</li>
+          </ul>
+        </div>
+        <div class="sp-stats">
+          <div><strong>10+</strong><span>Jahre Erfahrung</span></div>
+          <div><strong>4.800</strong><span>Aufträge</span></div>
+          <div><strong>4,9 ★</strong><span>Google-Bewertung</span></div>
+          <div><strong>24 h</strong><span>Express-Service</span></div>
+        </div>
+      </div>
+      <h3 class="sp-h3">Das sagen unsere Kunden</h3>
+      <div class="sp-reviews" id="sp-reviews"></div>
+      <h3 class="sp-h3">Häufige Fragen</h3>
+      <div class="sp-faq" id="sp-faq"></div>
+      <p class="sp-muted sp-small">Bewertungen und Zahlen sind Beispieldaten.</p>
+    </section>
+
+    <!-- ===== Innovation: Auftrag live verfolgen ===== -->
+    <section class="sp-section sp-panel" id="status" role="tabpanel" hidden>
+      <h2 class="sp-h2">Auftrag <span>live verfolgen</span></h2>
+      <p class="sp-muted sp-lead">Wie bei einem Paket: Sie sehen jederzeit, wo Ihr Auto gerade steht – inklusive digitalem Fahrzeug-Check
+        mit Ampel-Bewertung. Zusätzliche Arbeiten geben Sie mit einem Klick frei oder lehnen sie ab. Kein Rückruf, kein Warten.</p>
+      <form class="sp-card sp-track-form" id="sp-track-form" autocomplete="off">
+        <label>Auftragsnummer
+          <input type="text" id="sp-order" placeholder="z. B. SP-24117" maxlength="12">
+        </label>
+        <button class="sp-btn" type="submit">Status anzeigen</button>
+        <p class="sp-muted sp-small">Demo: Probieren Sie <button type="button" class="sp-link" id="sp-demo">SP-24117</button></p>
+      </form>
+      <div id="sp-track" class="hidden"></div>
     </section>
   </main>
 
@@ -113,7 +180,7 @@
     </div>
 
     <div class="sp-contact">
-      <div><h3>Adresse</h3><p>S-Power Werkstatt<br>Beispielgasse 12<br>1230 Wien-Liesing</p></div>
+      <div><h3>Adresse</h3><p>S-Power KFZ Reparatur<br>Beispielgasse 12<br>1230 Wien-Liesing</p></div>
       <div><h3>Öffnungszeiten</h3><p>Mo–Fr 08:00–18:00<br>Sa 09:00–13:00<br>So geschlossen</p></div>
       <div><h3>Telefon &amp; Mail</h3><p><a href="tel:+43123456789">+43 1 234 567 89</a><br><a href="mailto:info@s-power-beispiel.at">info@s-power-beispiel.at</a></p></div>
     </div>
