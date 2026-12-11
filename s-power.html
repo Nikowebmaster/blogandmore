@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>S-Power – Performance &amp; Tuning</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="s-power.css">
+</head>
+<body class="sp">
+
+  <!-- ===== Logo ===== -->
+  <header class="sp-header">
+    <img src="images/s-power-logo.svg" alt="S-Power" class="sp-logo">
+    <p class="sp-tagline">Werkstatt · Performance · Tuning</p>
+  </header>
+
+  <!-- ===== Bild ===== -->
+  <section class="sp-hero" aria-label="Werkstatt">
+    <img src="https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1600&q=80"
+         alt="Auto in der Werkstatt" class="sp-hero-img" loading="eager"
+         onerror="this.parentElement.classList.add('no-img')">
+    <div class="sp-hero-text">
+      <h1>Mehr Leistung.<br><span>Ehrlich gemacht.</span></h1>
+      <p>Service, Diagnose und Software-Optimierung für BMW – direkt in Wien-Liesing.</p>
+      <a href="#konfigurator" class="sp-btn">Zum Tuning-Konfigurator</a>
+    </div>
+  </section>
+
+  <main>
+    <!-- ===== Tuning-Konfigurator ===== -->
+    <section class="sp-section" id="konfigurator">
+      <h2 class="sp-h2">Tuning-<span>Konfigurator</span></h2>
+      <p class="sp-muted">Fahrzeug wählen, Stufe und Extras auswählen – du siehst sofort Leistung und Richtpreis.
+        Fahrzeuge aus der BMW-Datenbank, Tuning-Werte und Preise sind Beispielwerte.</p>
+
+      <div class="sp-config">
+        <div class="sp-card">
+          <h3>1. Fahrzeug</h3>
+          <label>Modell <select id="sp-model"></select></label>
+          <label>Motor <select id="sp-engine"></select></label>
+          <label>Antrieb <select id="sp-drive"></select></label>
+
+          <h3>2. Leistungsstufe</h3>
+          <div class="sp-stages" id="sp-stages" role="radiogroup" aria-label="Leistungsstufe"></div>
+
+          <h3>3. Extras</h3>
+          <div class="sp-extras" id="sp-extras"></div>
+        </div>
+
+        <div class="sp-card sp-result" aria-live="polite">
+          <p class="sp-result-car" id="sp-car">–</p>
+          <div class="sp-gauge">
+            <div class="sp-ps"><span id="sp-ps">–</span> PS</div>
+            <div class="sp-delta" id="sp-delta"></div>
+          </div>
+          <div class="sp-bar"><div class="sp-bar-fill" id="sp-bar"></div></div>
+          <table class="sp-table"><tbody id="sp-specs"></tbody></table>
+          <div class="sp-price">Richtpreis <strong id="sp-price">–</strong></div>
+          <button class="sp-btn sp-wide" id="sp-request">Termin für dieses Setup anfragen</button>
+          <p class="sp-muted sp-small">Alle Angaben ohne Gewähr. Tuning nur mit Prüfung und Eintragung.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Kalender ===== -->
+    <section class="sp-section" id="termin">
+      <h2 class="sp-h2">Termin <span>buchen</span></h2>
+      <div class="sp-booking">
+        <div class="sp-card sp-cal">
+          <div class="sp-cal-head">
+            <button class="sp-icon-btn" id="sp-prev" aria-label="Vorheriger Monat">‹</button>
+            <strong id="sp-month"></strong>
+            <button class="sp-icon-btn" id="sp-next" aria-label="Nächster Monat">›</button>
+          </div>
+          <div class="sp-cal-grid sp-cal-days" aria-hidden="true">
+            <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>
+          </div>
+          <div class="sp-cal-grid" id="sp-cal"></div>
+        </div>
+        <div class="sp-card">
+          <h3 id="sp-day-title">Tag wählen</h3>
+          <div class="sp-slots" id="sp-slots"><p class="sp-muted">Bitte zuerst einen Tag im Kalender wählen.</p></div>
+          <label>Anliegen
+            <input type="text" id="sp-topic" maxlength="120" placeholder="z. B. Service, Stage 1, Diagnose">
+          </label>
+          <p class="sp-muted sp-small" id="sp-summary">Noch kein Termin gewählt.</p>
+          <div class="sp-row">
+            <a class="sp-btn" id="sp-book-wa" href="#" target="_blank" rel="noopener">Per WhatsApp anfragen</a>
+            <a class="sp-btn sp-outline" id="sp-book-mail" href="#">Per E-Mail anfragen</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Kontakt ===== -->
+  <footer class="sp-footer" id="kontakt">
+    <h2 class="sp-h2">Kon<span>takt</span></h2>
+    <div class="sp-social">
+      <a href="https://www.instagram.com/" target="_blank" rel="noopener" class="sp-soc" aria-label="Instagram">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1.1" class="fill"/></svg>
+        <span>Instagram</span></a>
+      <a href="https://www.facebook.com/" target="_blank" rel="noopener" class="sp-soc" aria-label="Facebook">
+        <svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>
+        <span>Facebook</span></a>
+      <a href="mailto:info@s-power-beispiel.at" class="sp-soc" aria-label="E-Mail">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span>E-Mail</span></a>
+      <a href="https://wa.me/43123456789" target="_blank" rel="noopener" class="sp-soc" aria-label="WhatsApp">
+        <svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.8L4 20z"/><path d="M9 8.5c0 3 2.5 6 6 6.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2L9 8.5z" class="fill"/></svg>
+        <span>WhatsApp</span></a>
+    </div>
+
+    <div class="sp-contact">
+      <div><h3>Adresse</h3><p>S-Power Werkstatt<br>Beispielgasse 12<br>1230 Wien-Liesing</p></div>
+      <div><h3>Öffnungszeiten</h3><p>Mo–Fr 08:00–18:00<br>Sa 09:00–13:00<br>So geschlossen</p></div>
+      <div><h3>Telefon &amp; Mail</h3><p><a href="tel:+43123456789">+43 1 234 567 89</a><br><a href="mailto:info@s-power-beispiel.at">info@s-power-beispiel.at</a></p></div>
+    </div>
+    <p class="sp-muted sp-small sp-center">Demo-Seite · Alle Kontaktdaten sind Beispieldaten.</p>
+  </footer>
+
+  <script type="module" src="js/s-power.js"></script>
+</body>
+</html>
