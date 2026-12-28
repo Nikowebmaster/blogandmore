@@ -2,7 +2,7 @@
 import { figurBild, liegendBild, FUSS_X, FUSS_Y, GEHBILDER } from "./figur.js";
 import { HUEGEL, ZIMMER } from "./raum.js";
 import { STRASSE } from "./strasse.js";
-import { schalteMusik, wecke } from "./musik.js";
+import { SCANNER_DAUER, schalteMusik, spieleScanner, wecke } from "./musik.js";
 import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
@@ -142,7 +142,8 @@ async function wechsle(name, x, y, blick) {
 
 async function blinken() {
   s.teslaBlinkt = true;
-  await warte(1300);
+  spieleScanner();
+  await warte(SCANNER_DAUER * 1000 + 100);
   s.teslaBlinkt = false;
 }
 

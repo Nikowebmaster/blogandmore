@@ -109,6 +109,51 @@ export function spieleSchritt(a, nummer, wann) {
   }
 }
 
+const WISCHER = 3, WISCHER_DAUER = 0.75;
+export const SCANNER_DAUER = WISCHER * WISCHER_DAUER; // Sekunden
+
+/** Aufsperrgeräusch: tiefes Surren, das hin und her wischt wie ein Lauflicht. */
+export function scannerKlang(a, wann) {
+  for (let n = 0; n < WISCHER; n++) {
+    const start = wann + n * WISCHER_DAUER, mitte = start + WISCHER_DAUER * 0.45, ende = start + WISCHER_DAUER;
+    const tonhoehe = n % 2 ? 98 : 110; // Hin- und Rückweg klingen leicht verschieden
+    const sieb = a.ctx.createBiquadFilter(), huelle = a.ctx.createGain();
+    sieb.type = "bandpass";
+    sieb.Q.value = 3;
+    sieb.frequency.setValueAtTime(260, start);
+    sieb.frequency.exponentialRampToValueAtTime(1500, mitte);
+    sieb.frequency.exponentialRampToValueAtTime(260, ende);
+    huelle.gain.setValueAtTime(0.0001, start);
+    huelle.gain.linearRampToValueAtTime(0.5, start + 0.04);
+    huelle.gain.exponentialRampToValueAtTime(2.4, mitte);
+    huelle.gain.exponentialRampToValueAtTime(0.4, ende - 0.05);
+    huelle.gain.linearRampToValueAtTime(0.0001, ende);
+    sieb.connect(huelle).connect(a.summe);
+    for (const verstimmt of [-14, 0, 14]) {
+      const quelle = a.ctx.createOscillator();
+      quelle.type = "sawtooth";
+      quelle.detune.value = verstimmt;
+      quelle.frequency.setValueAtTime(tonhoehe, start);
+      quelle.frequency.exponentialRampToValueAtTime(tonhoehe * 1.5, mitte);
+      quelle.frequency.exponentialRampToValueAtTime(tonhoehe, ende);
+      quelle.connect(sieb);
+      quelle.start(start);
+      quelle.stop(ende);
+    }
+    const luft = a.ctx.createBufferSource(), luftLaut = a.ctx.createGain();
+    luft.buffer = a.rauschen;
+    luft.loop = true;
+    luftLaut.gain.value = 0.35;
+    luft.connect(luftLaut).connect(sieb);
+    luft.start(start);
+    luft.stop(ende);
+  }
+}
+
+export function spieleScanner() {
+  if (ton) scannerKlang(anlage, ton.currentTime + 0.03);
+}
+
 /** Muss aus einem Klick heraus aufgerufen werden, sonst bleibt der Browser stumm. */
 export function wecke() {
   const Ton = window.AudioContext ?? window.webkitAudioContext;
