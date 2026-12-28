@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Der Schlüssel im Kaktus – Minigame</title>
+  <meta name="description" content="Ein kleines Klick-Abenteuer in Pixelgrafik, direkt im Browser spielbar.">
+  <link rel="stylesheet" href="minigame.css">
+</head>
+<body>
+  <main class="mg">
+    <h1>Der Schlüssel im Kaktus</h1>
+
+    <div class="mg-spiel">
+      <div class="mg-buehne" id="mg-buehne">
+        <canvas id="mg-bild" width="320" height="160" role="img"
+                aria-label="Zimmer am Abend mit Tür, Kasten, Kommode mit Stereoanlage, Kaktus am Fenster, Bett, Knight-Rider-Poster, Schreibtisch mit PC, Lichtschalter, Fernseher und zweitem Fenster mit Blick auf den Flughafen"></canvas>
+        <p class="mg-sprache" id="mg-sprache" aria-live="polite" hidden></p>
+        <div class="mg-ende" id="mg-ende" hidden>
+          <p class="mg-ende-titel">Und ab die Post!</p>
+          <p>Fortsetzung folgt: der Kebabstand und Margits kaputter Mixer.</p>
+          <button type="button" id="mg-weiter">Weiter umschauen</button>
+          <button type="button" id="mg-neustart">Von vorne beginnen</button>
+        </div>
+      </div>
+
+      <div class="mg-pult">
+        <p class="mg-satz" id="mg-satz">Gehe zu</p>
+        <div class="mg-verben" id="mg-verben" role="group" aria-label="Aktionen"></div>
+        <div class="mg-inventar" id="mg-inventar" role="group" aria-label="Inventar"></div>
+      </div>
+    </div>
+
+    <p class="mg-hilfe">Aktion wählen, dann etwas im Raum antippen. Gegenstände aus den Taschen antippen, um sie mit etwas zu benutzen. Und tipp ihn ruhig selbst einmal an.</p>
+    <p class="mg-hilfe"><a href="minigame-info.html">← Zur Beschreibung</a></p>
+  </main>
+  <script type="module" src="js/minigame/spiel.js"></script>
+</body>
+</html>

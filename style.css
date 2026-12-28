@@ -289,6 +289,13 @@ a:hover { color: var(--blue-hover); }
 .post-body { margin: 1rem 0 1.5rem; font-size: 1.05rem; }
 .post-body p { margin-bottom: 1rem; }
 
+/* ===== Vorstellung Minigame ===== */
+.game-shot { display: block; max-width: 800px; margin-bottom: 1.5rem; border: 4px solid var(--blue); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.game-shot img { width: 100%; height: auto; }
+.game-text { max-width: 65ch; }
+.game-text p { margin-bottom: 1rem; }
+.game-list { max-width: 65ch; padding-left: 1.3rem; display: grid; gap: .4rem; }
+
 /* ===== Mitgliederbereich ===== */
 .panel { background: var(--bg-alt); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 2rem; }
 .panel h2 { color: var(--blue); margin-bottom: 1rem; font-size: 1.4rem; }

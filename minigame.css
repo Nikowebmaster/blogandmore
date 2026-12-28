@@ -1,0 +1,126 @@
+/* Minigame im Stil alter Klick-Abenteuer */
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("fonts/press-start-2p-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --nacht: #1b1430;
+  --pult: #0e0a1c;
+  --verb: #6fd46a;
+  --aktiv: #ffe08a;
+  --tasche: #c79bff;
+  --text: #f6efe0;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--nacht);
+  color: var(--text);
+  font: 12px/1.6 "Press Start 2P", ui-monospace, monospace;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
+
+.mg {
+  /* Bühne (2:1) und Pult sollen gemeinsam auf den Bildschirm passen */
+  width: min(100%, 1120px, max(560px, (100dvh - 330px) * 2));
+  margin: 0 auto;
+  padding: 16px 0;
+}
+.mg h1 { margin: 0 12px 14px; font-size: 16px; font-weight: 400; line-height: 1.4; text-align: center; color: var(--aktiv); }
+
+.mg-buehne { position: relative; overflow: hidden; aspect-ratio: 2 / 1; background: #6aa596; }
+.mg-buehne canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.mg-sprache {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(94%, 460px);
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  color: #fff;
+  text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000, 2px 2px #000, -2px -2px #000, 2px -2px #000, -2px 2px #000;
+}
+
+.mg-ende {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px;
+  text-align: center;
+  background: rgb(14 10 28 / 88%);
+}
+.mg-ende p { margin: 0; max-width: 34em; }
+.mg-ende .mg-ende-titel { font-size: 20px; color: var(--aktiv); }
+.mg-ende button { min-height: 44px; padding: 0 16px; background: var(--verb); color: var(--pult); }
+.mg-ende #mg-neustart { background: none; color: var(--verb); }
+
+.mg-pult {
+  display: grid;
+  grid-template: "satz satz" auto "verben inventar" 1fr / 3fr 2fr;
+  gap: 4px 16px;
+  padding: 10px 12px 14px;
+  background: var(--pult);
+}
+.mg-satz { grid-area: satz; margin: 0; min-height: 1.6em; text-align: center; font-size: 13px; }
+.mg-verben { grid-area: verben; display: grid; grid-template-columns: repeat(3, 1fr); }
+.mg-verben button { min-height: 44px; padding: 0 4px; text-align: left; color: var(--verb); }
+.mg-inventar { grid-area: inventar; display: grid; grid-template-columns: 1fr 1fr; align-content: start; min-height: 132px; }
+.mg-inventar button { min-height: 44px; padding: 0 4px; text-align: left; color: var(--tasche); }
+.mg-inventar p { margin: 0; padding: 12px 4px; color: #8f86ad; }
+.mg-pult button[aria-pressed="true"] { color: var(--aktiv); }
+@media (hover: hover) { .mg-pult button:hover { color: var(--aktiv); } }
+
+.mg-hilfe { margin: 14px 12px 0; font-size: 11px; line-height: 1.8; text-align: center; color: #b9aedb; }
+.mg-hilfe a { display: inline-block; padding: 10px; color: inherit; }
+
+/* Handy hochkant: größerer Ausschnitt, Inventar unter den Verben */
+@media (max-width: 559px) {
+  .mg h1 { font-size: 13px; }
+  .mg-buehne { aspect-ratio: 5 / 4; }
+  .mg-sprache { font-size: 11px; }
+  .mg-pult { grid-template: "satz" auto "verben" auto "inventar" auto / 1fr; }
+  .mg-verben button { text-align: center; font-size: 11px; }
+  .mg-inventar { display: flex; flex-flow: row wrap; justify-content: center; gap: 0 14px; min-height: 44px; border-top: 2px solid #2b2148; }
+}
+
+/* Handy quer: Bühne links, Pult rechts */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mg { width: 100%; padding: 0; }
+  .mg h1, .mg-hilfe { display: none; }
+  .mg-spiel { display: grid; grid-template-columns: min(62%, 200dvh) 1fr; min-height: 100dvh; background: var(--pult); align-items: center; }
+  .mg-buehne { aspect-ratio: 2 / 1; }
+  .mg-sprache { font-size: 10px; }
+  .mg-pult { grid-template: "satz" auto "verben" auto "inventar" auto / 1fr; padding: 6px 8px; font-size: 9px; }
+  .mg-satz { font-size: 9px; }
+  .mg-inventar { display: flex; flex-flow: row wrap; min-height: 44px; }
+}
