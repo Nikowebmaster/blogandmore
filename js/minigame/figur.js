@@ -100,12 +100,12 @@ const HAUT = FARBEN.s, HAUT_DUNKEL = FARBEN.S;
 const TASCHE = "#17171d", TASCHE_HELL = "#3b3b48";
 
 // Kleidung: Farben für Arme, Beine und Schuhe plus eigener Oberkörper.
-// "kurz" heißt: Arme nackt, Hose endet über dem Knie, Schlapfen statt Schuhen.
+// "kurz" heißt: Hose endet über dem Knie. "aermel" ist ein kurzer Ärmel über nacktem Arm.
 const KLEIDUNG = {
   alltag: {
-    arm: "#7a7d86", armDunkel: "#5b5e68",
-    bein: "#3a6ea8", beinDunkel: "#28507f", beinHell: "#5a90c8",
-    schuh: "#22222a", sohle: "#6d6d78",
+    kurz: true, arm: HAUT, armDunkel: HAUT_DUNKEL, aermel: "#f6f7fa", aermelDunkel: "#c3c9d6",
+    bein: "#d9c08e", beinDunkel: "#b0945f", beinHell: "#ecd9ae",
+    schuh: "#22222a", sohle: "#d8d8e0",
   },
   hemd: {
     arm: "#f1f4fb", armDunkel: "#bcc8de",
@@ -113,21 +113,46 @@ const KLEIDUNG = {
     schuh: "#6a3f22", sohle: "#2c1a10",
   },
   bade: {
-    kurz: true, arm: HAUT, armDunkel: HAUT_DUNKEL,
+    kurz: true, schlapfen: true, muster: true, arm: HAUT, armDunkel: HAUT_DUNKEL,
     bein: "#e2553f", beinDunkel: "#a8362a", beinHell: "#ffd37a",
     schuh: "#2f6fd6", sohle: "#1d3f80",
   },
 };
 let kleid = KLEIDUNG.alltag; // wird vor jedem Zeichnen gesetzt
 
+/** Grünes Quadrat mit weißem G, auch auf dem Rucksack im Zimmer */
+export function logoG(p, x, y) {
+  p.rect("#2f9a3c", x, y, 5, 7);
+  p.wort("G", "#ffffff", x + 1, y + 1);
+}
+
+// Taucheruhr am linken Handgelenk: Stahlband, schwarze Lünette, schwarzes Blatt
+function uhr(p, x, y, quer = true) {
+  const [b, h] = quer ? [6, 4] : [4, 6];
+  p.rect("#d3d8e2", x, y, b, h);
+  p.rect("#0a0a10", x + (quer ? 1 : 0), y + (quer ? 0 : 1), 4, 4);
+  p.rect("#2c3a34", x + (quer ? 2 : 1), y + (quer ? 1 : 2), 2, 2);
+  p.rect("#f4fff4", x + (quer ? 2 : 1), y + (quer ? 1 : 2));
+}
+
+function kurzarm(p, sx, sy, ex, ey) { // Ärmel bis zur Mitte des Oberarms
+  if (!kleid.aermel) return;
+  const mx = sx + (ex - sx) * 0.6, my = sy + (ey - sy) * 0.6;
+  p.linie(kleid.aermelDunkel, sx, sy + 1, mx, my + 1, 6);
+  p.linie(kleid.aermel, sx, sy, mx, my, 6);
+}
+
 function rumpfVorne(p, x, y, hinten) {
   if (kleid === KLEIDUNG.alltag) {
     weste(p, x - 9, y, 18, 23);
     if (hinten) return;
-    p.rect("#6f9bd1", x - 3, y - 1, 6, 3); // blauer Hemdkragen
+    p.rect(kleid.aermel, x - 2, y - 1, 4, 23); // Weste offen, darunter das weiße T-Shirt
+    p.rect(kleid.aermelDunkel, x - 2, y + 2, 1, 20);
+    p.rect("#8c8c99", x - 3, y + 1, 1, 21); // Reißverschluss
+    p.rect("#8c8c99", x + 2, y + 1, 1, 21);
     p.rect(HAUT, x - 2, y - 1, 4, 2);
-    p.rect("#8c8c99", x, y + 3, 1, 20); // Reißverschluss
-    p.rect("#59c24a", x + 4, y + 5, 2, 2); // kleines grünes Logo
+    p.rect(HAUT, x - 1, y + 1, 2, 1);
+    logoG(p, x + 3, y + 4);
   } else if (kleid === KLEIDUNG.hemd) {
     p.rect(kleid.arm, x - 9, y, 18, 23);
     p.rect(kleid.armDunkel, x - 9, y + 4, 1, 17);
@@ -178,6 +203,8 @@ function rumpfSeite(p, x, y) {
   if (kleid === KLEIDUNG.alltag) {
     weste(p, x - 6, y, 13, 23);
     p.rect(WESTE, x - 5, y - 1, 10, 2);
+    p.rect(kleid.aermel, x + 5, y, 2, 21);
+    p.rect(kleid.aermelDunkel, x + 4, y + 1, 1, 20);
   } else if (kleid === KLEIDUNG.hemd) {
     p.rect(kleid.arm, x - 5, y - 1, 11, 23);
     p.rect(kleid.armDunkel, x - 5, y + 3, 1, 18);
@@ -213,14 +240,20 @@ function beinSeite(p, hx, hy, winkel, knie, vorne) {
     p.linie(haut, hx, hy, kx, ky, 6);
     p.linie(haut, kx, ky, fx, fy, 5);
     p.linie(farbe, hx, hy, hx + (kx - hx) * 0.7, hy + (ky - hy) * 0.7, 8);
-    p.rect(haut, fx - 2, fy, 9, 3);
-    p.rect(kleid.schuh, fx + 1, fy, 4, 2);
-    p.rect(kleid.sohle, fx - 3, fy + 3, 11, 2);
+    if (kleid.schlapfen) {
+      p.rect(haut, fx - 2, fy, 9, 3);
+      p.rect(kleid.schuh, fx + 1, fy, 4, 2);
+      p.rect(kleid.sohle, fx - 3, fy + 3, 11, 2);
+    } else schuhSeite(p, fx, fy);
     return;
   }
   p.linie(farbe, hx, hy, kx, ky, 7);
   p.linie(farbe, kx, ky, fx, fy, 5);
   if (vorne) p.linie(kleid.beinHell, hx + 1, hy + 3, kx + 1, ky, 1);
+  schuhSeite(p, fx, fy);
+}
+
+function schuhSeite(p, fx, fy) {
   p.rect(kleid.schuh, fx - 3, fy, 10, 4);
   p.rect(kleid.schuh, fx - 3, fy - 1, 6, 2);
   p.rect(kleid.sohle, fx - 3, fy + 4, 10, 1);
@@ -230,7 +263,7 @@ function beinWinkel(phase) {
   return { winkel: Math.sin(phase) * 0.48, knie: Math.max(0, Math.cos(phase)) * 0.85 };
 }
 
-function armSeite(p, sx, sy, winkel, beuge, vorne) {
+function armSeite(p, sx, sy, winkel, beuge, vorne, mitUhr) {
   const ex = sx + Math.sin(winkel) * 9, ey = sy + Math.cos(winkel) * 9;
   const hx = ex + Math.sin(winkel + beuge) * 9, hy = ey + Math.cos(winkel + beuge) * 9;
   const farbe = vorne ? kleid.arm : kleid.armDunkel;
@@ -240,10 +273,15 @@ function armSeite(p, sx, sy, winkel, beuge, vorne) {
   }
   p.linie(farbe, sx, sy, ex, ey, 5);
   p.linie(farbe, ex, ey, hx, hy, 4);
+  kurzarm(p, sx, sy, ex, ey);
   p.rect(vorne ? HAUT : HAUT_DUNKEL, hx - 1, hy, 4, 4);
+  if (mitUhr) {
+    const steil = Math.abs(Math.cos(winkel + beuge)) > 0.6;
+    uhr(p, Math.round(hx - (steil ? 2 : 4)), Math.round(hy - (steil ? 3 : 2)), steil);
+  }
 }
 
-function zeichneSeite(p, { gehbild, spricht, blinzelt, greift, rucksack }) {
+function zeichneSeite(p, { gehbild, spricht, blinzelt, greift, rucksack, uhrNah }) {
   const geht = gehbild !== null;
   const phase = geht ? (gehbild / GEHBILDER) * Math.PI * 2 : 0;
   const a = geht ? beinWinkel(phase) : { winkel: 0.1, knie: 0.05 };
@@ -254,7 +292,7 @@ function zeichneSeite(p, { gehbild, spricht, blinzelt, greift, rucksack }) {
   const x = FUSS_X, oben = hy - 22;
   const schwung = geht ? Math.sin(phase) * 0.55 : 0.08;
 
-  armSeite(p, x + 1, oben + 5, greift ? 1.45 : schwung, 0.3, false);
+  armSeite(p, x + 1, oben + 5, greift ? 1.45 : schwung, 0.3, false, !uhrNah);
   beinSeite(p, x, hy, b.winkel, b.knie, false);
   beinSeite(p, x, hy, a.winkel, a.knie, true);
   p.rect(HAUT_DUNKEL, x - 3, oben - 2, 7, 4);
@@ -266,7 +304,7 @@ function zeichneSeite(p, { gehbild, spricht, blinzelt, greift, rucksack }) {
     p.rect(TASCHE_HELL, x - 14, oben + 12, 6, 1);
     p.linie(TASCHE, x - 4, oben + 1, x + 4, oben + 7, 2);
   }
-  armSeite(p, x, oben + 5, greift ? 1.3 : -schwung, 0.3, true);
+  armSeite(p, x, oben + 5, greift ? 1.3 : -schwung, 0.3, true, uhrNah);
   kopf(p, KOPF_SEITE, x - 8, oben - 24, spricht, blinzelt, "seite");
 }
 
@@ -300,6 +338,7 @@ function poseArm(p, x, oben, seite, bild) {
   const sx = x + seite * 10, ex = x + seite * 14, hx = x + seite * 19, hy = oben + 13 - heben;
   p.linie(kleid.arm, sx, oben + 5, ex, oben + 15, 5);
   p.linie(kleid.armDunkel, ex, oben + 15, hx - seite * 2, hy + 1, 4);
+  kurzarm(p, sx, oben + 5, ex, oben + 15);
   const links = (b) => (seite < 0 ? hx - b + 1 : hx); // spiegelt die Hand für die andere Seite
   p.rect(HAUT, links(5), hy - 1, 5, 5);
   p.rect(HAUT_DUNKEL, links(5), hy + 3, 5, 1);
@@ -307,6 +346,7 @@ function poseArm(p, x, oben, seite, bild) {
   p.rect(HAUT, seite < 0 ? hx - 9 : hx + 4, hy - 1 - (bild ? 1 : 0), 6, 2); // Zeigefinger
   p.rect(HAUT, seite < 0 ? hx - 1 : hx, hy - 6, 2, 5); // Daumen
   p.rect(FARBEN.l, seite < 0 ? hx - 1 : hx, hy - 6, 1, 2);
+  if (seite > 0) uhr(p, hx - 4, hy - 1, false);
 }
 
 // Rechter Arm beim Zeitvertreib. kratzen0/1: Hand am Kopf, tasche: Griff in die
@@ -317,16 +357,22 @@ function zeitvertreibArm(p, x, oben, was) {
     const d = was === "kratzen1" ? 2 : 0;
     p.linie(kleid.arm, sx, sy, x + 17, oben - 2, 5);
     p.linie(kleid.armDunkel, x + 17, oben - 2, x + 13, oben - 16, 4);
+    kurzarm(p, sx, sy, x + 17, oben - 2);
+    uhr(p, x + 11, oben - 17);
     p.rect(HAUT, x + 7 + d, oben - 22, 6, 5);
     p.rect(HAUT_DUNKEL, x + 7 + d, oben - 19, 2, 1);
     p.rect(HAUT_DUNKEL, x + 7 + d, oben - 21, 2, 1);
   } else if (was === "tasche") {
     p.linie(kleid.arm, sx, sy, x + 14, oben + 14, 5);
     p.linie(kleid.armDunkel, x + 14, oben + 14, x + 9, oben + 22, 4);
+    kurzarm(p, sx, sy, x + 14, oben + 14);
+    uhr(p, x + 8, oben + 18);
     p.rect(HAUT, x + 6, oben + 22, 4, 4);
   } else {
     p.linie(kleid.arm, sx, sy, x + 13, oben + 14, 5);
     p.linie(kleid.armDunkel, x + 13, oben + 14, x + 6, oben + 13, 4);
+    kurzarm(p, sx, sy, x + 13, oben + 14);
+    uhr(p, x + 9, oben + 10, false);
     p.rect("#0c0c12", x - 1, oben + 4, 7, 11);
     p.rect("#7fd4f2", x, oben + 5, 5, 8);
     p.rect("#ffffff", x + 1, oben + (was === "handy1" ? 9 : 6), 3, 1);
@@ -350,10 +396,15 @@ function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose,
       p.rect(HAUT_DUNKEL, bx + 2, hy + 15, 3, 1); // Knie
       p.rect(kleid.bein, bx - (seite < 0 ? 0 : 1), hy, 8, 11);
       p.rect(kleid.beinDunkel, innen, hy + 3, 2, 8);
-      for (const [dx, dy] of [[2, 3], [3, 8]]) p.rect(kleid.beinHell, bx + dx, hy + dy, 2, 1);
-      p.rect(HAUT, aussen, fuss + 1, 9, 2);
-      p.rect(kleid.schuh, aussen + 1, fuss + 1, 7, 1);
-      p.rect(kleid.sohle, aussen, fuss + 3, 9, 2);
+      if (kleid.muster) for (const [dx, dy] of [[2, 3], [3, 8]]) p.rect(kleid.beinHell, bx + dx, hy + dy, 2, 1);
+      if (kleid.schlapfen) {
+        p.rect(HAUT, aussen, fuss + 1, 9, 2);
+        p.rect(kleid.schuh, aussen + 1, fuss + 1, 7, 1);
+        p.rect(kleid.sohle, aussen, fuss + 3, 9, 2);
+      } else {
+        p.rect(kleid.schuh, aussen, fuss, 9, 4);
+        p.rect(kleid.sohle, aussen, fuss + 4, 9, 1);
+      }
       continue;
     }
     p.rect(kleid.bein, bx, hy, 7, fuss - hy + 1);
@@ -364,13 +415,16 @@ function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose,
     p.rect(kleid.sohle, aussen, fuss + 4, 9, 1);
   }
   p.rect(kleid.beinDunkel, x - 1, hy, 2, 4);
+  let uhrHoehe = null; // Uhr erst nach dem Oberkörper zeichnen, sonst verdeckt er sie
   if (pose === null) {
     for (const seite of [-1, 1]) {
       const ax = seite < 0 ? x - 13 : x + 8;
       if (zeitvertreib && seite > 0) continue;
       if (greift && seite > 0) {
         p.linie(kleid.arm, x + 10, oben + 5, x + 14, oben - 3, 5);
+        kurzarm(p, x + 10, oben + 5, x + 14, oben - 3);
         p.rect(HAUT, x + 13, oben - 9, 4, 5);
+        if (!hinten) uhr(p, x + 12, oben - 4);
         continue;
       }
       const laenge = 18 - Math.round(Math.max(0, -takt * seite) * 4);
@@ -378,14 +432,21 @@ function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose,
       p.rect(kleid.armDunkel, seite < 0 ? ax : ax + 4, oben + 5, 1, laenge - 2);
       p.rect(HAUT, ax, oben + 3 + laenge, 5, 5);
       p.rect(HAUT_DUNKEL, ax + 1, oben + 7 + laenge, 3, 1);
+      if (kleid.aermel) {
+        p.rect(kleid.aermel, ax - (seite < 0 ? 1 : 0), oben + 2, 6, 8);
+        p.rect(kleid.aermelDunkel, ax - (seite < 0 ? 1 : 0), oben + 9, 6, 1);
+      }
+      if (seite === (hinten ? -1 : 1)) uhrHoehe = oben + laenge;
     }
   }
   p.rect(HAUT_DUNKEL, x - 4, oben - 2, 8, 5);
   rumpfVorne(p, x, oben + 1, hinten);
+  if (uhrHoehe !== null) uhr(p, hinten ? x - 14 : x + 8, uhrHoehe);
   if (hinten) {
     if (rucksack) {
       p.rect(TASCHE, x - 7, oben + 2, 14, 20);
-      p.rect(TASCHE_HELL, x - 6, oben + 4, 12, 1);
+      p.rect(TASCHE_HELL, x - 6, oben + 3, 12, 1);
+      logoG(p, x - 2, oben + 4);
       p.rect(TASCHE_HELL, x - 5, oben + 12, 10, 1);
       p.rect(TASCHE_HELL, x - 5, oben + 12, 1, 8);
       p.rect(TASCHE_HELL, x + 4, oben + 12, 1, 8);
@@ -440,14 +501,14 @@ export function liegendBild(zustand) {
 
 /** Liefert das Figurenbild. blick: "links" | "rechts" | "vorne" | "hinten", gehbild: 0–7 oder null, pose: 0/1 oder null */
 export function figurBild(zustand) {
-  const z = { blick: "vorne", gehbild: null, spricht: false, blinzelt: false, greift: false, rucksack: false, pose: null, zeitvertreib: null, kleidung: "alltag", ...zustand };
-  const schluessel = JSON.stringify([z.blick, z.gehbild, z.spricht, z.blinzelt, z.greift, z.rucksack, z.pose, z.zeitvertreib, z.kleidung]);
+  const z = { blick: "vorne", gehbild: null, spricht: false, blinzelt: false, greift: false, rucksack: false, pose: null, zeitvertreib: null, kleidung: "alltag", uhrNah: false, ...zustand };
+  const schluessel = JSON.stringify([z.blick, z.gehbild, z.spricht, z.blinzelt, z.greift, z.rucksack, z.pose, z.zeitvertreib, z.kleidung, z.uhrNah]);
   if (fertig.has(schluessel)) return fertig.get(schluessel);
 
   const canvas = leinwand(FIGUR_BREITE, FIGUR_HOEHE);
   const ctx = canvas.getContext("2d");
   if (z.blick === "links") {
-    ctx.drawImage(figurBild({ ...z, blick: "rechts" }), 0, 0);
+    ctx.drawImage(figurBild({ ...z, blick: "rechts", uhrNah: true }), 0, 0);
     const gespiegelt = leinwand(FIGUR_BREITE, FIGUR_HOEHE);
     const g = gespiegelt.getContext("2d");
     g.translate(FIGUR_BREITE, 0);

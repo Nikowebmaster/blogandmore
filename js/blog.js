@@ -68,6 +68,8 @@ export async function initBlogPage() {
   filters.innerHTML =
     `<a class="chip ${valid ? "" : "active"}" href="blog.html">Alle</a>` +
     CATEGORIES.map((c) => `<a class="chip ${c.slug === valid ? "active" : ""}" href="blog.html?kategorie=${c.slug}">${esc(c.name)}</a>`).join("");
-  heading.textContent = valid ? `Blog: ${categoryName(valid)}` : "Blog";
+  const projects = valid === "aktivitys"; // Kategorie "Projekte": oben stehen die Projekte selbst
+  document.getElementById("projects")?.classList.toggle("hidden", !projects);
+  heading.textContent = projects ? "Projekte" : valid ? `Blog: ${categoryName(valid)}` : "Blog";
   await renderPostList(list, { category: valid });
 }
