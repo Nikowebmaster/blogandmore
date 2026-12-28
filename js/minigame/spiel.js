@@ -7,7 +7,7 @@ import { FREIBAD } from "./freibad.js";
 import { KUSSZEIT, WOHNUNG } from "./margit.js";
 import { ANKUNFT } from "./autos.js";
 import { SCANNER_DAUER, schalteMusik, spieleKlack, spieleKuss, spieleMixer, spielePlatsch, spieleScanner, wecke } from "./musik.js";
-import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, SELBST_FLECK, schnellreise, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
+import { AUFGABEN, GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, SELBST_FLECK, schnellreise, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("mg-bild"), buehne = $("mg-buehne"), sprache = $("mg-sprache");
@@ -53,7 +53,7 @@ const neuerZustand = () => ({
   platsch: null, arschbomben: 0, kassaAuf: false, kassaSeit: 0,
   beiMargit: false, margitGang: null, margitWinkt: false, margitTrinktSeit: null, margitErklaert: false, margitKuehlAuf: false,
   bananeGenommen: false, milchGenommen: false, pulverGenommen: false,
-  hantelnInDerHand: false, schnellreise: false, finale: false, kussSeit: null, kussmund: false, mixerGanz: false, imMixer: [], mixtSeit: null, shakeFertig: false, shakeGetrunken: false,
+  hantelnInDerHand: false, entkommen: false, schnellreise: false, finale: false, kussSeit: null, kussmund: false, mixerGanz: false, imMixer: [], mixtSeit: null, shakeFertig: false, shakeGetrunken: false,
   redet: null, // Nebenfigur, die gerade spricht
 });
 
@@ -123,6 +123,25 @@ function zeigeInventar() {
   }
   inventarFeld.scrollTop = stelle;
   zeigePfeile();
+}
+
+const aufgabenFeld = document.createElement("div");
+aufgabenFeld.className = "mg-aufgaben";
+aufgabenFeld.innerHTML = '<p>Aufgaben</p><ul></ul>';
+satz.after(aufgabenFeld);
+let aufgabenStand = "";
+function zeigeAufgaben() {
+  const liste = AUFGABEN.filter((a) => !a.wenn || a.wenn(s)).map((a) => [a.text, Boolean(a.fertig(s))]);
+  const stand = JSON.stringify(liste);
+  if (stand === aufgabenStand) return;
+  aufgabenStand = stand;
+  aufgabenFeld.lastChild.replaceChildren(...liste.map(([text, fertig]) => {
+    const zeile = document.createElement("li");
+    zeile.textContent = text;
+    zeile.classList.toggle("mg-fertig", fertig);
+    if (fertig) zeile.setAttribute("aria-label", `${text}, erledigt`);
+    return zeile;
+  }));
 }
 
 function waehleVerb(id) {
@@ -198,6 +217,7 @@ let murmelStart = null, murmelZeile = 0;
 
 function betritt(name) {
   raum = RAEUME[name];
+  if (raum !== ZIMMER) s.entkommen = true;
   s.vorbeiGesagt = [];
   murmelStart = null;
   canvas.setAttribute("aria-label", raum.beschreibung);
@@ -704,6 +724,7 @@ function bildSchritt(zeit) {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
   reiseKnopf.hidden = !s.schnellreise || beschaeftigt || !endeKarte.hidden;
+  zeigeAufgaben();
   stelleSpracheAuf();
   murmle(zeit);
   requestAnimationFrame(bildSchritt);

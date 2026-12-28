@@ -90,14 +90,26 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
 .mg-andere { color: #ffe08a; }
 .mg-ende .mg-leise { background: none; color: var(--verb); }
 
+.mg-spiel { container-type: inline-size; }
 .mg-pult {
   display: grid;
-  grid-template: "satz satz" auto "verben inventar" 1fr / 3fr 2fr;
+  grid-template: "satz satz satz" auto "aufgaben verben inventar" 1fr / auto 30fr 34fr;
+  /* Schrift nach der Breite, damit die drei Spalten nebeneinander passen */
+  font-size: min(12px, (100cqw - 180px) / 60);
   gap: 4px 16px;
   padding: 10px 12px 14px;
   background: var(--pult);
 }
 .mg-satz { grid-area: satz; margin: 0; min-height: 1.6em; text-align: center; font-size: 13px; }
+.mg-aufgaben { grid-area: aufgaben; padding-right: 14px; border-right: 2px solid #2b2148; font-size: 0.83em; line-height: 19px; white-space: nowrap; }
+.mg-aufgaben p { margin: 0; color: var(--aktiv); }
+.mg-aufgaben ul { margin: 0; padding: 0; list-style: none; }
+.mg-aufgaben li { position: relative; padding-left: 18px; }
+.mg-aufgaben li::before { content: ""; position: absolute; left: 0; top: 4px; width: 10px; height: 10px; border: 2px solid #8f86ad; }
+.mg-aufgaben .mg-fertig { color: var(--verb); }
+.mg-aufgaben .mg-fertig::before { border-color: var(--verb); }
+.mg-aufgaben .mg-fertig::after { content: ""; position: absolute; left: 4px; top: 1px; width: 5px; height: 10px; border: solid var(--aktiv); border-width: 0 2px 2px 0; transform: rotate(40deg); }
+.mg-pult button { white-space: nowrap; }
 .mg-verben { grid-area: verben; display: grid; grid-template-columns: repeat(3, 1fr); }
 .mg-verben button { min-height: 44px; padding: 0 4px; text-align: left; color: var(--verb); }
 .mg-inventar { grid-area: inventar; display: grid; grid-template-columns: 1fr 1fr; align-content: start; min-height: 132px; max-height: 132px; overflow-y: auto; scrollbar-width: none; }
@@ -113,12 +125,26 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
 .mg-hilfe { margin: 14px 12px 0; font-size: 11px; line-height: 1.8; text-align: center; color: #b9aedb; }
 .mg-hilfe a { display: inline-block; padding: 10px; color: inherit; }
 
+/* Schmale Fenster: Inventar einspaltig */
+@container (max-width: 759px) {
+  .mg-pult { column-gap: 10px; grid-template-columns: auto 26fr 20fr; font-size: min(10px, (100cqw - 172px) / 48); }
+  .mg-aufgaben { padding-right: 10px; }
+  .mg-inventar { grid-template-columns: 1fr; }
+}
+
 /* Handy hochkant: größerer Ausschnitt, Inventar unter den Verben */
 @media (max-width: 559px) {
   .mg h1 { font-size: 13px; }
   .mg-buehne { aspect-ratio: 5 / 4; }
   .mg-sprache { font-size: 11px; }
-  .mg-pult { grid-template: "satz" auto "verben" auto "inventar" auto / 1fr; }
+  .mg-pult { grid-template: "satz" auto "verben" auto "inventar" auto "aufgaben" auto / 1fr; font-size: 12px; }
+  .mg-aufgaben { padding: 8px 0 0; border: 0; border-top: 2px solid #2b2148; font-size: 10px; line-height: 22px; }
+  .mg-aufgaben p { text-align: center; }
+  .mg-aufgaben ul { display: grid; grid-template-columns: auto auto; justify-content: space-evenly; }
+  .mg-aufgaben li::before { top: 5px; }
+  .mg-aufgaben li::after { margin-top: 1px; }
+  .mg-inventar.mg-voll { padding-right: 48px; }
+  .mg-pfeile button { width: 44px; }
   .mg-verben button { text-align: center; font-size: 11px; }
   .mg-inventar { display: flex; flex-flow: row wrap; justify-content: center; gap: 0 14px; min-height: 44px; border-top: 2px solid #2b2148; }
 }
@@ -127,10 +153,14 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
 @media (orientation: landscape) and (max-height: 500px) {
   .mg { width: 100%; padding: 0; }
   .mg h1, .mg-hilfe { display: none; }
-  .mg-spiel { display: grid; grid-template-columns: min(62%, 200dvh) 1fr; min-height: 100dvh; background: var(--pult); align-items: center; }
-  .mg-buehne { aspect-ratio: 2 / 1; }
+  .mg-spiel { position: relative; display: grid; grid-template-columns: min(62%, 200dvh) 1fr; min-height: 100dvh; background: var(--pult); align-items: center; }
+  .mg-buehne { aspect-ratio: 2 / 1; align-self: start; }
+  /* Die Aufgaben stehen unter der Bühne, dort ist Platz */
+  .mg-aufgaben { grid-area: auto; position: absolute; left: 12px; top: calc(min(62vw, 200dvh) / 2 + 8px); width: calc(min(62vw, 200dvh) - 24px); padding: 0; border: 0; font-size: 9px; line-height: 22px; }
+  .mg-aufgaben p { text-align: left; }
+  .mg-aufgaben ul { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; }
   .mg-sprache { font-size: 10px; }
-  .mg-pult { grid-template: "satz" auto "verben" auto "inventar" auto / 1fr; padding: 6px 8px; font-size: 9px; }
+  .mg-pult { grid-template: "satz" auto "verben" auto "inventar" auto / 1fr; padding: 6px 8px; font-size: min(9px, 1.22vw); }
   .mg-satz { font-size: 9px; }
   .mg-inventar { display: flex; flex-flow: row wrap; min-height: 44px; max-height: 88px; }
   .mg-pfeile button { height: 44px; }

@@ -62,6 +62,16 @@ const abschluss = async (g) => {
   await g.sag(offen.length > 1 ? `Der Sonntag ist noch lang. Offen sind noch ${aufzaehlen(offen)}.` : `Jetzt fehlt mir nur noch ${offen[0]}.`);
 };
 
+// Die Liste links neben den Verben; "wenn" blendet eine Aufgabe erst später ein
+export const AUFGABEN = [
+  { text: "Entkommen", fertig: (s) => s.entkommen },
+  { text: "Kebab essen", fertig: (s) => s.satt },
+  { text: "Margit helfen", fertig: (s) => s.shakeGetrunken },
+  { text: "Arschbombe", fertig: (s) => s.arschbomben > 0 },
+  { text: "Marco wecken", fertig: (s) => s.marcoGeweckt },
+  { text: "Zu Margit!", fertig: (s) => s.kussmund, wenn: (s) => s.satt && s.shakeGetrunken && s.arschbomben > 0 && s.marcoGeweckt },
+];
+
 // Margit kommt zu ihm, ein Bussi auf die Wange, ein Kompliment und die Fingerpistolen
 const finale = async (g) => {
   g.s.finale = true;
