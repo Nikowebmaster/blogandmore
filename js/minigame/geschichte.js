@@ -22,13 +22,14 @@ export const GEGENSTAENDE = {
 };
 
 export const START = [
-  "So ein schöner Abend. Ich muss dringend hier raus.",
+  "Der letzte Sonntag im August. Und ich, Chris MacKracken, häng hier drin fest.",
+  "Hunger hab ich auch. Also: zuerst raus, dann essen.",
   "Aber wo hab ich schon wieder den Schlüssel?",
 ];
 
 // Wenn man ihn selbst antippt
 export const POSE_SPRUECHE = ["Läuft bei mir.", "Na, wer ist der Beste?", "Peng, peng!", "Passt, wackelt und hat Luft."];
-export const SELBST = "Das bin ich. Gut schau ich aus.";
+export const SELBST = "Chris MacKracken, das bin ich. Gut schau ich aus, und die Uhr passt auch.";
 
 const STANDARD = {
   schau: ["Nichts Besonderes.", "Schaut aus wie immer."],
@@ -319,7 +320,7 @@ export const REAKTIONEN = {
     ziehe: "Darunter: Staub, ein Socken und zwei Euro von 2009.",
     rede: "Bis später, du Schönes.",
   },
-  outfitAlltag: outfit("alltag", "Weste und Jeans. Damit kann man nichts falsch machen.", "Wieder ganz der Alte."),
+  outfitAlltag: outfit("alltag", "Weste und kurze Hose. Damit kann man nichts falsch machen.", "Wieder ganz der Alte."),
   outfitHemd: outfit("hemd", "Hemd und Sakkohose. Für die feinen Anlässe.", "Schick. Fast wie der im Fernsehen."),
   outfitBade: outfit("bade", "Badehose und Schlapfen. Im Dezember. Warum nicht?", "Das Training hat sich ausgezahlt!"),
   handy: {

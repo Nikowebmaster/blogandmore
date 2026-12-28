@@ -1,4 +1,5 @@
 // Der Startraum: Zimmer mit Bett, Schreibtisch, Kasten und Kommode. Wird komplett per Code gezeichnet.
+import { logoG } from "./figur.js";
 import { BUCHSTABEN, leinwand, stift } from "./pixel.js";
 
 const RAUM_BREITE = 640;
@@ -22,7 +23,7 @@ const DINGE = {
   messer: { name: "Buttermesser", flaeche: [278, 143, 32, 12], ziel: [256, 146], blick: "rechts", sichtbar: (s) => s.teppichOffen && !s.messerGenommen },
   // amBoden: beim normalen Gehen zählt der Teppich als Boden
   teppich: { name: "Teppich", flaeche: [264, 132, 46, 23], ziel: [252, 146], blick: "rechts", amBoden: true },
-  outfitAlltag: { name: "Weste und Jeans", flaeche: [70, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "alltag" },
+  outfitAlltag: { name: "Weste und kurze Hose", flaeche: [70, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "alltag" },
   outfitHemd: { name: "Hemd und Sakkohose", flaeche: [85, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "hemd" },
   outfitBade: { name: "Badehose und Schlapfen", flaeche: [100, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "bade" },
   lichtschalter: { name: "Lichtschalter", flaeche: [384, 56, 16, 21], ziel: [374, 131], blick: "hinten", leuchtet: true },
@@ -94,11 +95,14 @@ function tuer(p, s) {
 
 const OUTFIT_AM_BUEGEL = {
   alltag: (p, x) => {
-    p.rect("#7a7d86", x, 47, 13, 20);
+    p.rect("#f6f7fa", x, 47, 13, 9);
+    p.rect("#c3c9d6", x, 55, 13, 1);
     p.rect("#25252e", x + 2, 46, 9, 22);
     for (let j = 49; j < 68; j += 4) p.rect("#454552", x + 2, j, 9, 1);
-    p.rect("#3a6ea8", x + 2, 69, 9, 28);
-    p.rect("#24150d", x + 6, 75, 1, 22);
+    p.rect("#f6f7fa", x + 5, 46, 3, 22);
+    p.rect("#d9c08e", x + 2, 69, 9, 15);
+    p.rect("#ecd9ae", x + 2, 69, 9, 1);
+    p.rect("#24150d", x + 6, 75, 1, 9);
   },
   hemd: (p, x) => {
     p.rect("#bcc8de", x, 47, 13, 20);
@@ -359,7 +363,7 @@ function bett(p, s) {
     p.rect("#4a4a5a", 299, 107, 14, 1);
     p.rect("#17171d", 299, 114, 14, 10);
     p.rect("#5c5c6e", 299, 114, 14, 1);
-    p.rect("#59c24a", 305, 110, 3, 2);
+    logoG(p, 304, 107);
     p.rect("#4a4a5a", 303, 100, 6, 1);
     p.rect("#4a4a5a", 302, 101, 1, 2);
     p.rect("#4a4a5a", 309, 101, 1, 2);

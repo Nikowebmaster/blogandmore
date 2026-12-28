@@ -17,5 +17,6 @@ export const CATEGORIES = [
   { slug: "autos", name: "Autos" },
   { slug: "investment", name: "Investment" },
   { slug: "fitness", name: "Fitness" },
-  { slug: "aktivitys", name: "AkTivitys" },
+  // Kurzname "aktivitys" stammt aus der Datenbank, angezeigt wird "Projekte"
+  { slug: "aktivitys", name: "Projekte" },
 ];
