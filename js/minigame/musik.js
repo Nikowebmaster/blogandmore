@@ -109,7 +109,7 @@ export function spieleSchritt(a, nummer, wann) {
   }
 }
 
-const WISCHER = 2, WISCHER_DAUER = 1.15;
+const WISCHER = 2, WISCHER_DAUER = 1;
 export const SCANNER_DAUER = WISCHER * WISCHER_DAUER; // Sekunden
 
 /** Aufsperrgeräusch: ein Hauch, der wie ein Lauflicht einmal hin und einmal zurück wischt. */

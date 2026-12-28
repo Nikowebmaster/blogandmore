@@ -56,7 +56,7 @@ const lade = async (g, auf) => {
   if (g.s.ladeOffen === auf) return g.sag(auf ? "Die ist schon offen." : "Die ist schon zu.");
   await g.greif();
   g.s.ladeOffen = auf;
-  if (auf && !g.s.zangeGenommen) await g.sag("Schau an, eine Grillzange. Mitten im Winter.");
+  if (auf && !g.s.zangeGenommen) await g.sag("Schau an, eine Grillzange. Zwischen den Socken.");
 };
 
 const kastenTuer = async (g, auf) => {
@@ -202,7 +202,7 @@ const hinaus = async (g) => {
   const erstesMal = !g.s.warDraussen;
   await g.wechsle("strasse", 105, 200, "vorne");
   g.s.warDraussen = true;
-  if (g.s.kleidung === "bade") return g.sag("Brr! In Schlapfen auf die Straße. Auch schon egal.");
+  if (g.s.kleidung === "bade") return g.sag("In Schlapfen auf die Straße. Passt, das Freibad ist gleich da vorne.");
   if (erstesMal) await g.sag("Frische Luft! Und da steht er ja, mein Tesla.");
 };
 
@@ -227,6 +227,16 @@ export const REAKTIONEN = {
     druecke: "Nicht auf den Lack greifen! Das gibt Fingerabdrücke.",
     rede: "Na, voll geladen?",
     nimm: "Einstecken geht nur beim Laden.",
+  },
+  wegweiser: {
+    schau: "Da geht's zu Marco. Er hat ein eigenes Schild. Ich nicht.",
+    gehe: "Dem Pfeil nach, dann kann nichts schiefgehen.",
+    nimm: "Dann findet ihn ja keiner mehr. Verlockend.",
+  },
+  freibad: {
+    schau: ["Im Freibad ist was los! Auf der Rutsche stehen sie Schlange.", "Und die Wiese ist voll. Kein Platz mehr für mein Handtuch."],
+    gehe: (g) => g.sag(g.s.kleidung === "bade" ? "Angezogen wär ich ja richtig. Aber zuerst kommt der Tesla." : "In dem Gewand? Die Badehose hängt oben im Kasten."),
+    rede: "Heee, ist das Wasser warm? ... Zu laut dort, die hören mich nicht.",
   },
   brauerei: { schau: ["Die Brauerei. Wenn der Wind passt, riecht man das Malz bis ins Schlafzimmer.", "Der Wind passt oft."], gehe: "Zu Fuß übers Feld? Ich hab einen Tesla." },
   flughafenFern: { schau: "Ganz hinten, der Flughafen. Von oben im Zimmer sieht man ihn besser." },

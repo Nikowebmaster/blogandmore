@@ -10,9 +10,11 @@ const DINGE = {
   haustuer: { name: "Haustür", flaeche: [82, 98, 46, 86], ziel: [105, 196], blick: "hinten" },
   hausnummer: { name: "Hausnummer", flaeche: [134, 104, 20, 22], ziel: [130, 196], blick: "hinten" },
   tesla: { name: "Tesla", flaeche: [TESLA_X + 2, 128, 188, 60], ziel: [270, 202], blick: "hinten" },
+  wegweiser: { name: "Wegweiser", flaeche: [366, 96, 62, 26], ziel: [384, 198], blick: "hinten" },
   zimmerfenster: { name: "Mein Fenster", flaeche: [146, 44, 58, 48], ziel: [150, 202], blick: "hinten" },
   haus: { name: "Haus Nummer 5", flaeche: [30, 4, 278, 180], ziel: [150, 202], blick: "hinten" },
   brauerei: { name: "Brauerei", flaeche: [440, 42, 170, 80], ziel: [470, 198], blick: "hinten" },
+  freibad: { name: "Freibad", flaeche: [432, 122, 222, 54], ziel: [540, 196], blick: "hinten" },
   flughafenFern: { name: "Flughafen", flaeche: [640, 92, 130, 30], ziel: [660, 198], blick: "hinten" },
   grossesVentil: { name: "Großes Ventil", flaeche: [812, 126, 42, 60], ziel: [798, 198], blick: "hinten" },
   ventile: { name: "Ventile und Drehräder", flaeche: [716, 144, 144, 42], ziel: [740, 198], blick: "hinten" },
@@ -102,6 +104,115 @@ function brauerei(p) { // angedeutet, im Dunst
   p.rect("#7a2e2e", 546, 91, 2, 1);
   p.rect("#7a2e2e", 547, 92, 1, 2);
   p.rect("#7a2e2e", 546, 94, 2, 1);
+}
+
+/* Freibad vor der Brauerei: weit genug weg, dass man die Leute nur schemenhaft erkennt */
+
+const HAUT = ["#d99a78", "#b87858", "#e8b494", "#96604a"];
+const BADESACHEN = ["#c0485a", "#3f72b0", "#d8a03a", "#5f8a5a", "#8a5a9a"];
+const RUTSCHE = [[634, 111], [622, 115], [614, 122], [620, 129], [612, 136], [600, 142], [590, 146]];
+const BECKEN = [[522, 142], [604, 142], [612, 159], [508, 159]];
+
+function liegend(p, x, y, n) {
+  p.rect(["#e8dcc8", "#c98a8a", "#8fa8c8", "#d8c07a"][n % 4], x - 1, y + 1, 11, 3); // Handtuch
+  const haut = HAUT[(n * 3) % 4];
+  p.rect("#5a4038", x, y, 2, 1);
+  p.rect(haut, x, y + 1, 9, 1);
+  p.rect(haut, x + 2, y, 3, 1);
+  p.rect(BADESACHEN[n % 5], x + 5, y, 2, 2);
+}
+
+function stehend(p, x, y, n) {
+  const haut = HAUT[n % 4];
+  p.rect("#5a4038", x, y - 9, 2, 1);
+  p.rect(haut, x, y - 8, 2, 8);
+  p.rect(haut, x - 1, y - 6, 4, 1);
+  p.rect(BADESACHEN[(n * 2) % 5], x, y - 4, 2, 2);
+}
+
+function sonnenschirm(p, x, y, farbe) {
+  p.rect("#8f7a70", x, y - 11, 1, 12);
+  for (let i = 0; i < 4; i++) p.rect(i % 2 ? "#f0e2d0" : farbe, x - 1 - i * 2, y - 14 + i, 3 + i * 4, 1);
+}
+
+function freibad(p) {
+  // Zufahrt vom Gehsteig bis zum Eingang
+  p.vieleck("#6a6470", [[426, 190], [472, 190], [463, 158], [445, 158]]);
+  p.linie("#9a8f92", 426, 189, 445, 158);
+  p.linie("#9a8f92", 471, 189, 462, 158);
+  for (const [y, h] of [[161, 2], [167, 4], [175, 5], [184, 5]]) p.rect("#d8d0c8", 452 - Math.round((y - 158) / 8), y, 2, h);
+  // Liegewiese mit Hecke dahinter
+  p.vieleck((y) => mische("#7fa04a", "#b8a86a", Math.max(0, (150 - y) / 34)), [[470, 133], [640, 133], [656, 176], [474, 176]]);
+  for (let x = 472; x < 640; x += 5) p.ellipse("#66794a", x, 133, 3, 2);
+  // Becken mit hellem Rand
+  p.vieleck("#e8dccb", [[519, 140], [607, 140], [616, 161], [504, 161]]);
+  p.vieleck((y) => mische("#4fb0c8", "#a8c8d0", Math.max(0, (152 - y) / 16)), BECKEN);
+  // Rutschenturm und Rutsche
+  p.rect("#7a6a78", 632, 112, 2, 36);
+  p.rect("#7a6a78", 641, 112, 2, 36);
+  for (let y = 116; y < 148; y += 4) p.rect("#a898a0", 634, y, 7, 1);
+  p.rect("#c0485a", 630, 102, 15, 2);
+  p.rect("#7a6a78", 631, 104, 1, 8);
+  p.rect("#7a6a78", 643, 104, 1, 8);
+  p.rect("#a898a0", 630, 111, 15, 2);
+  for (const [x, y] of [[614, 124], [612, 137]]) p.rect("#7a6a78", x, y, 1, 150 - y);
+  for (let i = 1; i < RUTSCHE.length; i++) {
+    const [x1, y1] = RUTSCHE[i - 1], [x2, y2] = RUTSCHE[i];
+    p.linie("#2f7fa8", x1, y1 + 2, x2, y2 + 2, 3);
+    p.linie("#6fc0d8", x1, y1, x2, y2, 2);
+  }
+  // Eingang mit Kassa
+  p.rect("#e2cfb4", 440, 143, 28, 16);
+  p.rect("#c4ae92", 440, 143, 2, 16);
+  p.rect("#5a5068", 449, 148, 9, 11);
+  p.rect("#ffd98a", 461, 148, 5, 4);
+  p.rect("#2f7fa8", 437, 134, 34, 9);
+  p.wort("FREIBAD", "#ffffff", 441, 136);
+  for (const [x, y, f] of [[486, 146, "#c0485a"], [490, 175, "#3f72b0"], [638, 174, "#d8a03a"]]) sonnenschirm(p, x, y, f);
+  [[476, 147], [490, 141], [492, 149], [480, 156], [494, 157], [482, 165], [504, 173], [520, 166], [534, 171], [552, 166], [566, 172], [584, 167], [600, 172], [625, 164], [628, 173], [622, 155]]
+    .forEach(([x, y], n) => liegend(p, x, y, n));
+  [[512, 141], [640, 165], [547, 139]].forEach(([x, y], n) => stehend(p, x, y, n + 1));
+}
+
+// Was sich im Freibad bewegt: Rutscher, Spritzer, Schwimmer, Ballspieler
+function badebetrieb(p, zeit) {
+  for (let n = 0; n < 3; n++) {
+    const t = (zeit / 3600 + n / 3) % 1;
+    if (t < 0.7) {
+      const weg = (t / 0.7) * (RUTSCHE.length - 1), i = Math.floor(weg), u = weg - i;
+      const [x1, y1] = RUTSCHE[i], [x2, y2] = RUTSCHE[i + 1];
+      const x = Math.round(x1 + (x2 - x1) * u), y = Math.round(y1 + (y2 - y1) * u);
+      p.rect("#5a4038", x + 1, y - 7, 3, 2);
+      p.rect(HAUT[n], x + 1, y - 5, 3, 4);
+      p.rect(HAUT[n], x - 4, y - 2, 5, 2);
+      p.rect(BADESACHEN[n], x, y - 2, 3, 2);
+    } else if (t < 0.85) {
+      const u = (t - 0.7) / 0.15;
+      for (let i = -3; i <= 3; i++) p.rect("#eefaff", 585 + i * (1 + u * 2), 147 - Math.sin(u * Math.PI) * (8 - Math.abs(i) * 2), 1, 2);
+    }
+  }
+  [[530, 147], [546, 153], [562, 146], [524, 155], [572, 155]].forEach(([x, y], n) => {
+    const sx = Math.round(x + Math.sin(zeit / 1700 + n * 2) * 6), sy = y + (Math.floor(zeit / 450 + n) % 2);
+    p.rect("#5a4038", sx, sy - 2, 2, 1);
+    p.rect(HAUT[n % 4], sx, sy - 1, 2, 2);
+    p.rect("#d8f0f4", sx - 2, sy + 1, 6, 1);
+  });
+  for (let i = 0; i < 6; i++) p.rect("#d8f0f4", 520 + ((i * 37 + Math.floor(zeit / 500) * 5) % 78), 144 + ((i * 5) % 13), 3, 1);
+  // Zwei spielen Ball auf der Wiese
+  const u = (zeit % 1800) / 1800, hin = u < 0.5 ? u * 2 : 2 - u * 2;
+  stehend(p, 536, 169 - (hin < 0.15 ? 1 : 0), 0);
+  stehend(p, 580, 168 - (hin > 0.85 ? 1 : 0), 2);
+  p.rect("#f4e8d8", Math.round(539 + hin * 38), Math.round(162 - Math.sin(hin * Math.PI) * 9), 2, 2);
+}
+
+// Wegweiser gleich hinter dem Tesla, der Pfeil zeigt zum Nachbarhaus
+function wegweiser(p) {
+  p.rect("#5c606a", 372, 94, 3, 96);
+  p.rect("#a9adb4", 372, 94, 1, 96);
+  p.rect("#4a4d55", 370, 188, 7, 2);
+  p.vieleck("#17171f", [[366, 98], [418, 98], [429, 108.5], [418, 119], [366, 119]]);
+  p.vieleck("#f4f4f8", [[368, 100], [417, 100], [426, 108.5], [417, 117], [368, 117]]);
+  p.wort("MARCO", "#17171f", 371, 104, 2);
 }
 
 function vorplatz(p) {
@@ -305,10 +416,12 @@ function standbild(s) {
   himmelUndFelder(p);
   flughafen(p);
   brauerei(p);
+  freibad(p);
   vorplatz(p);
   baum(p, 14, 182, 24);
   haus5(p, s);
-  baum(p, 404, 180, 17);
+  baum(p, 402, 180, 15);
+  wegweiser(p);
   marcosHaus(p);
   marcosGarten(p);
   baum(p, 1214, 182, 26);
@@ -338,6 +451,7 @@ function zeichne(ctx, s, zeit) {
       p.rect("#fff4dc", x + 3, y - 5, 2, 1);
     }
   }
+  badebetrieb(p, zeit);
   grossesVentil(p, s, zeit);
   ctx.drawImage(autoBild("audi"), AUDI_X, GRUND + 5 - AUTO.hoehe);
   // Der Tesla blinkt beim Aufsperren und fährt am Ende nach links davon
@@ -355,5 +469,5 @@ export const STRASSE = {
   tempo: 95,
   dinge: DINGE,
   zeichne,
-  beschreibung: "Straße am Abend: Haus Nummer 5 mit schwarzem Tesla, Felder, Brauerei und Flughafen im Hintergrund, daneben Marcos Haus mit grauem Audi",
+  beschreibung: "Straße am Abend: Haus Nummer 5 mit schwarzem Tesla, Felder, Brauerei und Flughafen im Hintergrund, davor ein gut besuchtes Freibad, daneben Marcos Haus mit grauem Audi",
 };
