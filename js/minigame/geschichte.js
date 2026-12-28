@@ -41,6 +41,20 @@ export const START = [
 
 // Wenn man ihn selbst antippt
 export const POSE_SPRUECHE = ["Läuft bei mir.", "Na, wer ist der Beste?", "Peng, peng!", "Passt, wackelt und hat Luft."];
+// Einmal je Besuch, wenn er am X6 vorbeigeht
+export const BEIM_X6 = "Eh kloar, ein typischer Typ!";
+
+// Das reden die zwei Stammgäste nebenbei, solange man in der Nähe ist
+export const STAMMGAESTE = [
+  ["duenn", "Ich sag dir, das hier ist der beste Kebab."],
+  ["dick", "Der beste der Stadt? Der beste der Welt!"],
+  ["duenn", "Und der X6 da drüben, das ist noch ein Auto."],
+  ["dick", "Viel besser als der Tesla daneben."],
+  ["duenn", "Und was braucht der X6 so?"],
+  ["dick", "Acht Liter im Schnitt! Im Sommer, am Weg in die Türkei."],
+  ["duenn", "Nur acht Liter? Mit den Felgen?"],
+  ["dick", "Acht Liter. Und der Tesla hängt noch in Graz an der Steckdose."],
+];
 export const SELBST_FLECK = "Gut schau ich aus. Bis auf die Kebabflecken.";
 export const SELBST = "Chris MacKracken, das bin ich. Gut schau ich aus, und die Uhr passt auch.";
 
@@ -235,6 +249,16 @@ const zahlen = async (g) => {
   await g.pose("Endlich! Gleich hineinbeißen!");
 };
 
+const stammgaeste = async (g) => {
+  await g.sag("Servus, die Herren! Ist der Kebab hier gut?");
+  await g.sag("Gut? Das ist der beste!", "duenn");
+  await g.sag("Bist du der mit dem Tesla? Der X6 ist besser. Viel besser.", "dick");
+  await g.sag("Der braucht nur acht Liter im Schnitt. Im Sommer, bis in die Türkei!", "dick");
+  await g.sag("Meiner braucht gar keinen Liter.");
+  await g.sag("... Aber der X6 ist schöner.", "duenn");
+  await g.sag(g.s.satt ? "Beim Kebab habt ihr jedenfalls recht." : "Beim Kebab glaub ich euch das sofort.");
+};
+
 /* ---------- Marco ---------- */
 
 const steineNehmen = async (g) => {
@@ -379,6 +403,8 @@ export const REAKTIONEN = {
     rede: "Brumm? ... Er schläft.",
   },
   kebabmann: { rede: bestellen, benutze: bestellen, schau: "Der Meister persönlich. Das Messer sitzt, der Schmäh auch.", nimm: "Der bleibt, wo er ist. Sonst gibt's kein Kebab." },
+  duenn: { schau: "Schlank, Boxerschnitt, grünes T-Shirt. Der kennt sicher jeden Kebabstand der Stadt.", rede: stammgaeste, benutze: stammgaeste, nimm: "Der steht hier gut." },
+  dick: { schau: "Glatze, Vollbart, weißer Trainingsanzug. Und kein einziger Saucenfleck. Respekt!", rede: stammgaeste, benutze: stammgaeste, nimm: "Den? Mit meinem Kreuz?" },
   spiess: { schau: "Er dreht sich, und ich schau zu. Besser als Fernsehen.", nimm: "Den ganzen? Führ mich nicht in Versuchung.", benutze: "Das überlass ich dem Profi." },
   kuehlschrank: { schau: "Kalte Getränke in allen Farben. Die gelben sind am schnellsten weg.", nimm: "Zuerst der Kebab, dann das Getränk.", oeffne: "Der geht nur von innen auf." },
   schildBar: { schau: "NUR BAR steht da. Deutlicher geht's nicht." },

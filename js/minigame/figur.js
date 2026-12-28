@@ -498,7 +498,7 @@ function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose,
 }
 
 // Dunkler Umriss, damit sich die Figur von jedem Hintergrund abhebt
-function umrande(ctx) {
+export function umrande(ctx) {
   const { width: b, height: h } = ctx.canvas;
   const alt = ctx.getImageData(0, 0, b, h).data;
   const voll = (x, y) => x >= 0 && y >= 0 && x < b && y < h && alt[(y * b + x) * 4 + 3] > 0;

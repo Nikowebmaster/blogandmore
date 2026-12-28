@@ -1,11 +1,13 @@
 // Dritter Raum: der Kebabstand an der Ecke, daneben der Parkplatz.
 import { AUTO, autoBild, zeichneTesla } from "./autos.js";
-import { zeichneMensch } from "./leute.js";
+import { zeichneGast, zeichneMensch } from "./leute.js";
+import { BEIM_X6, STAMMGAESTE } from "./geschichte.js";
 import { leinwand, stift } from "./pixel.js";
 
 const BREITE = 1000, HOEHE = 240, GRUND = 184;
 const TESLA_X = 40, X6_X = 256;
 const MANN = { x: 526, y: 105 }, SPIESS = { x: 572 };
+const GAESTE = { duenn: { x: 700, y: 196, schaut: 1 }, dick: { x: 742, y: 196, schaut: -1 } };
 const SCHILD = { x: 486, y: 32, b: 238, h: 34 };
 
 const DINGE = {
@@ -13,10 +15,12 @@ const DINGE = {
   x6: { name: "BMW X6", flaeche: [X6_X + 2, 122, 196, 66], ziel: [300, 202], blick: "hinten" },
   parkschild: { name: "Parkplatzschild", flaeche: [238, 70, 24, 26], ziel: [250, 198], blick: "hinten" },
   behindertenschild: { name: "Behindertenparkplatz", flaeche: [428, 62, 26, 60], ziel: [440, 198], blick: "hinten" },
+  duenn: { name: "Dünner Stammgast", flaeche: [686, 122, 27, 76], ziel: [660, 202], blick: "rechts" },
+  dick: { name: "Dicker Stammgast", flaeche: [722, 122, 40, 76], ziel: [660, 202], blick: "rechts" },
   kebabmann: { name: "Kebabmann", flaeche: [508, 98, 38, 52], ziel: [486, 198], blick: "rechts" },
   spiess: { name: "Dönerspieß", flaeche: [554, 96, 38, 54], ziel: [604, 198], blick: "hinten" },
   kuehlschrank: { name: "Kühlschrank", flaeche: [612, 96, 112, 54], ziel: [604, 198], blick: "hinten" },
-  schildBar: { name: "Schild", flaeche: [630, 160, 76, 18], ziel: [606, 198], blick: "rechts" },
+  schildBar: { name: "Schild", flaeche: [604, 160, 76, 18], ziel: [590, 198], blick: "rechts" },
   leuchtschild: { name: "Leuchtschild", flaeche: [SCHILD.x, SCHILD.y, SCHILD.b, SCHILD.h], ziel: [604, 200], blick: "hinten" },
   kebabstand: { name: "Kebabstand", flaeche: [466, 34, 278, 150], ziel: [604, 200], blick: "hinten" },
   seitengasse: { name: "Seitengasse", flaeche: [772, 90, 110, 94], ziel: [820, 198], blick: "hinten" },
@@ -158,9 +162,9 @@ function stand(p) {
     p.rect(f, x + 2, 89, b - 4, 3);
   }
   p.rect("rgba(40, 10, 20, 0.35)", 474, 92, 262, 3);
-  p.rect("#1f2a24", 630, 160, 76, 18);
-  p.rect("#a06a3e", 630, 160, 76, 1);
-  p.wort("NUR BAR", "#fff4d0", 641, 164, 2);
+  p.rect("#1f2a24", 604, 160, 76, 18);
+  p.rect("#a06a3e", 604, 160, 76, 1);
+  p.wort("NUR BAR", "#fff4d0", 615, 164, 2);
   p.wort("DURUM", "#ffd98a", 500, 163, 2);
   p.rect("#ffd98a", 556, 167, 18, 2);
   p.wort("5", "#ffd98a", 580, 163, 2);
@@ -227,6 +231,12 @@ function zeichne(ctx, s, zeit) {
   spiess(p, zeit);
   zeichneMensch(ctx, p, "kebabmann", MANN.x, MANN.y, 150, { spricht: s.redet === "kebabmann" && Math.floor(zeit / 130) % 2 === 0, blinzelt: zeit % 4100 < 130 });
   leuchtschild(p, zeit);
+  for (const [wer, { x, y, schaut }] of Object.entries(GAESTE)) {
+    const redet = s.redet === wer || s.murmelt === wer;
+    zeichneGast(ctx, wer, x, y, {
+      schaut, spricht: redet && Math.floor(zeit / 130) % 2 === 0, geste: redet ? Math.floor(zeit / 420) % 2 : null, blinzelt: (zeit + x * 9) % 3900 < 130,
+    });
+  }
   ctx.drawImage(autoBild("x6"), X6_X, GRUND + 5 - AUTO.hoehe);
   zeichneTesla(ctx, s, zeit, TESLA_X, GRUND + 5 - AUTO.hoehe);
 }
@@ -237,6 +247,11 @@ export const KEBAB = {
   tempo: 95,
   dinge: DINGE,
   zeichne,
-  sprecher: { kebabmann: { x: MANN.x, y: MANN.y - 6 } },
+  sprecher: {
+    kebabmann: { x: MANN.x, y: MANN.y - 6 },
+    duenn: { x: GAESTE.duenn.x, y: GAESTE.duenn.y - 80 }, dick: { x: GAESTE.dick.x, y: GAESTE.dick.y - 80 },
+  },
+  geplauder: STAMMGAESTE,
+  vorbei: { x: X6_X + 98, text: BEIM_X6 },
   beschreibung: "Straßenecke am Abend: kleiner Kebabstand mit zwei Fenstern, Kebabmann, Dönerspieß und Getränkekühlschrank, daneben ein tiefergelegter schwarzer BMW X6 und der Tesla auf dem Parkplatz",
 };
