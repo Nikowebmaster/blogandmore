@@ -1,8 +1,8 @@
 // Spielablauf: Klicks, Gehen, Sprechen, Inventar und Kamera.
 import { figurBild, liegendBild, FUSS_X, FUSS_Y, GEHBILDER } from "./figur.js";
-import { BODEN, DINGE, dingBei, RAUM_BREITE, RAUM_HOEHE, zeichneRaum } from "./raum.js";
+import { BODEN, DINGE, dingBei, HUEGEL, RAUM_BREITE, RAUM_HOEHE, zeichneRaum } from "./raum.js";
 import { schalteMusik, wecke } from "./musik.js";
-import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, standardSpruch, START, VERBEN } from "./geschichte.js";
+import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, standardSpruch, START, STOLPERN, VERBEN } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("mg-bild"), buehne = $("mg-buehne"), sprache = $("mg-sprache");
@@ -16,6 +16,7 @@ const neuerZustand = () => ({
   ladeOffen: false, kastenOffen: false, zangeGenommen: false, schluesselGenommen: false,
   rucksack: false, tuerOffen: false, musikAn: false,
   kleidung: "alltag", handyGenommen: false, fernseherAn: false, broesel: false,
+  teppichOffen: false, messerGenommen: false, gestolpert: false,
 });
 
 let s, held, inventar, verb, erstes, unterMaus, kameraX, sichtBreite = 320;
@@ -248,7 +249,7 @@ function buehnenKlick(ereignis, erzwungenesVerb) {
       return eigenerSpruch(SELBST);
     }
   }
-  if (!id) {
+  if (!id || (DINGE[id].amBoden && v === "gehe")) {
     unterMaus = "";
     zeigeSatz();
     geheZu(x, y);
@@ -262,8 +263,29 @@ function buehnenKlick(ereignis, erzwungenesVerb) {
 
 /* ---------- Bild für Bild ---------- */
 
+// Beim Vorbeigehen am Hügel im Teppich stolpert er; beim ersten Mal sagt er, was los ist
+const STOLPERZEIT = 600;
+async function stolpere() {
+  const h = held;
+  h.stolpertSeit = performance.now();
+  h.haelt = true;
+  await warte(STOLPERZEIT);
+  h.stolpertSeit = null;
+  if (!s.gestolpert) {
+    s.gestolpert = true;
+    for (const zeile of STOLPERN) await sag(zeile);
+  }
+  h.haelt = false;
+}
+
+function pruefeHuegel(vorherX) {
+  if (s.teppichOffen || s.messerGenommen) return;
+  const drueber = (vorherX - HUEGEL.x) * (held.x - HUEGEL.x) <= 0 && vorherX !== held.x;
+  if (drueber && Math.abs(held.y - HUEGEL.y) < 17) stolpere();
+}
+
 function bewege(dt) {
-  if (!ziel) return;
+  if (!ziel || held.haelt) return;
   const dx = ziel.x - held.x, dy = ziel.y - held.y;
   const weg = Math.hypot(dx, dy), schritt = TEMPO * dt;
   if (weg <= schritt) {
@@ -273,12 +295,14 @@ function bewege(dt) {
     ziel.fertig(true);
     return;
   }
+  const vorherX = held.x;
   held.x += (dx / weg) * schritt;
   held.y += (dy / weg) * schritt;
   held.strecke += schritt;
   // Steile Wege zeigen ihn von vorne oder hinten, sonst von der Seite
   if (Math.abs(dy) > Math.abs(dx)) held.blick = dy > 0 ? "vorne" : "hinten";
   else held.blick = dx > 0 ? "rechts" : "links";
+  pruefeHuegel(vorherX);
 }
 
 function kameraZiel() {
@@ -341,19 +365,30 @@ function bildSchritt(zeit) {
   ctx.fillStyle = "rgba(30, 16, 24, 0.35)";
   ctx.fillRect(fx - 13, fy, 27, 2);
   ctx.fillRect(fx - 9, fy + 2, 19, 1);
+  const stolpert = held.stolpertSeit !== null;
   const figur = figurBild({
     // Mit dem Rücken zu uns sieht man keinen Mund: beim Reden umdrehen
     blick: held.spricht && held.blick === "hinten" ? "vorne" : held.blick,
-    gehbild: ziel ? Math.floor(held.strecke / 5) % GEHBILDER : null,
+    gehbild: ziel && !held.haelt ? Math.floor(held.strecke / 5) % GEHBILDER : null,
     spricht: held.spricht && Math.floor(zeit / 130) % 2 === 0,
     blinzelt: zeit % 3700 < 130,
-    greift: held.greift,
+    greift: held.greift || stolpert,
     rucksack: s.rucksack,
     pose: held.pose && !ziel ? Math.floor(zeit / 220) % 2 : null,
     zeitvertreib: vertreib,
     kleidung: s.kleidung,
   });
-  ctx.drawImage(figur, fx - FUSS_X, fy - FUSS_Y);
+  if (stolpert) { // kurz nach vorne kippen und wieder fangen
+    const t = klemme((zeit - held.stolpertSeit) / STOLPERZEIT, 0, 1);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(fx, fy);
+    ctx.rotate(Math.sin(t * Math.PI) * 0.4 * (held.blick === "links" ? -1 : 1));
+    ctx.drawImage(figur, -FUSS_X, -FUSS_Y);
+    ctx.restore();
+  } else {
+    ctx.drawImage(figur, fx - FUSS_X, fy - FUSS_Y);
+  }
   stelleSpracheAuf();
   requestAnimationFrame(bildSchritt);
 }
@@ -372,7 +407,7 @@ function passeGroesseAn() {
 async function neustart() {
   const meineRunde = ++runde;
   s = neuerZustand();
-  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false };
+  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null };
   musik(false);
   letzteAktion = performance.now();
   inventar = [];
@@ -409,7 +444,7 @@ canvas.addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch" || beschaeftigt || ziel) return;
   const { x, y } = raumPunkt(e);
   const id = dingBei(x, y, s);
-  unterMaus = id ? DINGE[id].name : "";
+  unterMaus = id && !(DINGE[id].amBoden && verb === "gehe") ? DINGE[id].name : "";
   zeigeSatz();
 });
 sprache.addEventListener("click", () => gespraech?.ende());

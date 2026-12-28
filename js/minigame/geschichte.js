@@ -15,6 +15,7 @@ export const VERBEN = [
 export const GEGENSTAENDE = {
   zange: { name: "Grillzange", schau: "Eine Grillzange. Verlängert den Arm und das Leben." },
   schluessel: { name: "Schlüssel", schau: "Mein Wohnungsschlüssel. Riecht leicht nach Kaktus." },
+  messer: { name: "Buttermesser", schau: "Ein Buttermesser. Stumpf, aber motiviert." },
   handy: { name: "Handy", schau: "Mein Handy. Damit sperr ich auch den schwarzen Tesla vor der Tür auf." },
   rucksack: { name: "Rucksack", schau: "Jause, Pflaster, Ladekabel. Ich bin bereit für alles." },
 };
@@ -74,6 +75,15 @@ const musik = async (g) => {
   await g.greif();
   g.musik(!g.s.musikAn);
   if (g.s.musikAn) await g.pose("Das ist mein Lied!");
+};
+
+export const STOLPERN = ["Hoppla!", "Da ist doch was unter dem Teppich!"];
+
+const teppichEcke = (auf) => async (g) => {
+  if (g.s.teppichOffen === auf) return g.sag(auf ? "Die Ecke ist schon umgeklappt." : "Der liegt doch ganz brav da.");
+  await g.greif();
+  g.s.teppichOffen = auf;
+  if (auf && !g.s.messerGenommen) await g.sag("Ein Buttermesser! Wer legt denn so was unter den Teppich?");
 };
 
 const fernsehen = async (g) => {
@@ -213,6 +223,21 @@ export const REAKTIONEN = {
     benutze: "Ich nehm die Tür. Und dann vielleicht den Flieger.",
     rede: "Guten Flug!",
   },
+  teppich: {
+    schau: (g) => g.sag(g.s.messerGenommen ? "Jetzt ist er wieder schön flach." : g.s.teppichOffen ? "Unter der Ecke liegt ein Buttermesser." : "Der Teppich hat da einen kleinen Hügel. Das gehört nicht so."),
+    ziehe: teppichEcke(true), oeffne: teppichEcke(true), nimm: teppichEcke(true), benutze: teppichEcke(true),
+    schliesse: teppichEcke(false),
+    druecke: (g) => (g.s.teppichOffen ? teppichEcke(false)(g) : g.sag(g.s.messerGenommen ? "Schön weich." : "Da drunter ist etwas Hartes.")),
+  },
+  messer: {
+    schau: "Ein Buttermesser. Keine Butter weit und breit.",
+    nimm: async (g) => {
+      await g.greif();
+      g.s.messerGenommen = true;
+      g.gib("messer");
+      await g.sag("Ein Buttermesser kann man immer brauchen.");
+    },
+  },
   computer: {
     schau: "Mein PC. Er macht gerade ein Update. Seit gestern.",
     benutze: ["Bitte schalten Sie den Computer nicht aus.", "Das kann jetzt ein bisserl dauern."],
@@ -247,6 +272,14 @@ export const KOMBINATIONEN = {
     },
     schublade: "Die Schublade hat gar kein Schloss.",
   },
+};
+KOMBINATIONEN.messer = {
+  tuer: "Mit dem Buttermesser? Das klappt nur im Film.",
+  kaktus: "Zu kurz. Da hab ich sofort wieder Stacheln im Finger.",
+  schluessel: "Zu kurz. Da hab ich sofort wieder Stacheln im Finger.",
+  fernseher: "Mit Metall in den Fernseher? Ich bin ja nicht lebensmüde.",
+  computer: "Schmiert der PC, liegt's nicht an der Butter.",
+  bett: "Brösel hätten wir ja. Fehlt nur noch die Butter.",
 };
 KOMBINATIONEN.handy = {
   tuer: "Das Handy sperrt nur den Tesla auf, nicht die Wohnung.",

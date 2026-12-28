@@ -18,6 +18,9 @@ export const DINGE = {
   anlage: { name: "Stereoanlage", flaeche: [122, 54, 60, 31], ziel: [116, 131], blick: "hinten" },
   kommode: { name: "Kommode", flaeche: [122, 85, 60, 41], ziel: [116, 131], blick: "hinten" },
   rucksack: { name: "Rucksack", flaeche: [296, 101, 20, 27], ziel: [290, 134], blick: "rechts", sichtbar: (s) => !s.rucksack },
+  messer: { name: "Buttermesser", flaeche: [278, 143, 32, 12], ziel: [256, 146], blick: "rechts", sichtbar: (s) => s.teppichOffen && !s.messerGenommen },
+  // amBoden: beim normalen Gehen zählt der Teppich als Boden
+  teppich: { name: "Teppich", flaeche: [264, 132, 46, 23], ziel: [252, 146], blick: "rechts", amBoden: true },
   outfitAlltag: { name: "Weste und Jeans", flaeche: [70, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "alltag" },
   outfitHemd: { name: "Hemd und Sakkohose", flaeche: [85, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "hemd" },
   outfitBade: { name: "Badehose und Schlapfen", flaeche: [100, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "bade" },
@@ -591,12 +594,62 @@ function flughafenRahmen(p) {
   p.raster(WAND_DUNKEL, 551, 92, 84, 3);
 }
 
-function teppich(p) {
-  p.ellipse("#6b2430", 244, 144, 58, 8);
-  p.ellipse("#b03a3f", 244, 144, 55, 7);
-  p.ellipse("#efcf8e", 244, 144, 45, 5);
-  p.ellipse("#b03a3f", 244, 144, 42, 4);
-  p.ellipse("#e08a4a", 244, 144, 22, 2);
+// Teppich in leichter Perspektive. Unter der rechten vorderen Ecke liegt etwas.
+export const HUEGEL = { x: 278, y: 142 };
+const TEPPICH = { oben: 131, unten: 153 };
+const ECKE = [[270, 153], [304, 139], [309, 154]]; // dieses Stück lässt sich umklappen
+const ECKE_GEKLAPPT = [[270, 153], [304, 139], [272, 137]];
+
+function imDreieck(x, y, [a, b, c]) {
+  const seite = (p, q) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]);
+  const w = [seite(a, b), seite(b, c), seite(c, a)];
+  return w.every((v) => v >= 0) || w.every((v) => v <= 0);
+}
+
+function teppichFarbe(x, y) {
+  const f = (y - TEPPICH.oben) / (TEPPICH.unten - TEPPICH.oben);
+  const rand = Math.min(x - (190 - 10 * f), 298 + 10 * f - x), hoch = Math.min(y - TEPPICH.oben, TEPPICH.unten - y);
+  if (rand < 0 || hoch < 0) return null;
+  if (rand < 3) return y % 2 ? "#efcf8e" : null; // Fransen
+  if (rand < 6 || hoch < 1) return "#6b2430";
+  if (rand < 11 || hoch < 3) return "#b03a3f";
+  if (rand < 13 || hoch < 4) return "#efcf8e";
+  // Rautenmuster in der Mitte
+  const raute = Math.abs(((x - 244 + 330) % 22) - 11) + Math.abs(y - 142) * 1.4;
+  return raute < 4 ? "#efcf8e" : raute < 8 ? "#e08a4a" : raute < 10 ? "#6b2430" : "#b03a3f";
+}
+
+function teppich(p, s) {
+  const huegel = !s.teppichOffen && !s.messerGenommen;
+  for (let y = TEPPICH.oben - 4; y <= TEPPICH.unten; y++) {
+    for (let x = 178; x <= 310; x++) {
+      if (s.teppichOffen && imDreieck(x, y, ECKE)) continue;
+      const dx = (x - HUEGEL.x) / 15, dy = (y - HUEGEL.y) / 7, d = dx * dx + dy * dy;
+      const hebt = huegel && d < 1;
+      // Über dem Hügel verschiebt sich das Muster nach oben, dazu Licht und Schatten
+      const farbe = teppichFarbe(x, y + (hebt ? Math.round((1 - d) * 3) : 0));
+      if (!farbe) continue;
+      p.rect(farbe, x, y);
+      const licht = dx * 0.6 + dy; // von links oben beleuchtet
+      if (hebt && licht < -0.25 && d < 0.8) p.rect("rgba(255, 232, 190, 0.28)", x, y);
+      if (huegel && d < 1.2 && d > 0.45 && licht > 0.35) p.rect("rgba(40, 8, 24, 0.5)", x, y);
+    }
+  }
+  if (!s.teppichOffen) return;
+  for (let y = 135; y <= 155; y++) {
+    for (let x = 266; x <= 310; x++) {
+      if (imDreieck(x, y - 2, ECKE_GEKLAPPT) && !imDreieck(x, y, ECKE_GEKLAPPT)) p.rect("rgba(40, 8, 24, 0.4)", x, y);
+      if (imDreieck(x, y, ECKE_GEKLAPPT)) p.rect((x + y) % 3 ? "#cdb084" : "#b89a6c", x, y);
+    }
+  }
+  p.linie("#8f7448", 270, 153, 304, 139);
+  p.linie("#efcf8e", 272, 137, 304, 139);
+  if (!s.messerGenommen) {
+    p.linie("#5e3a22", 284, 153, 305, 148);
+    p.linie("#e4e8f0", 292, 149, 305, 146, 2);
+    p.linie("#ffffff", 293, 149, 304, 146);
+    p.linie("#2b2b36", 283, 152, 291, 150, 2);
+  }
 }
 
 let fertig = null, fertigFuer = "";
@@ -629,7 +682,7 @@ function vorderbild(s) {
   schreibtisch(p, s);
   fernseher(p);
   flughafenRahmen(p);
-  teppich(p);
+  teppich(p, s);
   vorneFuer = schluessel;
   return vorne;
 }
