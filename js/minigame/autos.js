@@ -25,43 +25,59 @@ function rad(p, mx, my, r, winkel, { felge, felgeDunkel, speichen, bremse }) {
   p.rect(felgeDunkel, mx, my);
 }
 
+// Goldener Pferdekopf wie eine Schachfigur, sitzt am Kotflügel zwischen Vorderrad und Tür
+const PFERD = [
+  "...g.g..",
+  "..hggg..",
+  ".hggggg.",
+  ".hgg.ggg",
+  "hggggggg",
+  "hggg..gg",
+  ".hggg...",
+  ".hgggg..",
+  "hgggggg.",
+];
+
 function tesla(p, { winkel, licht }) {
   const lack = (y) => {
     const h = BODEN - y;
-    return h > 38 ? "#1a1c26" : h > 34 ? "#3d4358" : h > 31 ? "#262a38" : h > 16 ? "#14151d" : h > 12 ? "#20232f" : "#0c0c12";
+    return h > 40 ? "#1a1c26" : h > 36 ? "#3d4358" : h > 33 ? "#262a38" : h > 16 ? "#14151d" : h > 12 ? "#20232f" : "#0c0c12";
   };
-  p.rect("rgba(20, 10, 24, 0.45)", LINKS + 2, BODEN, 182, 3);
-  // Durchgehende Coupé-Linie, kurze Haube, kein Grill
+  p.rect("rgba(20, 10, 24, 0.45)", LINKS + 2, BODEN, 165, 3);
+  // Kurze Haube, hohe runde Kabine, Heck mit kleiner Abrisskante, kein Grill
   p.vieleck(lack, glatt([
-    [4, -7], [1, -14], [1, -24], [3, -33], [7, -39], [22, -42], [36, -47], [52, -52], [70, -55.5], [88, -56.5], [104, -55],
-    [118, -50], [138, -40], [156, -36], [170, -32], [180, -26], [185, -19], [185, -11], [181, -6],
+    [5, -7], [1, -13], [0, -25], [2, -35], [3, -42], [11, -43], [22, -46], [36, -51.5], [52, -56], [68, -58.5], [82, -59],
+    [95, -57.5], [108, -52.5], [121, -45.5], [132, -41.5], [146, -38], [157, -33.5], [164, -27], [167, -20], [167, -11], [163, -6],
   ]));
   // Glas bis weit nach hinten, der Abendhimmel spiegelt sich
-  const glas = (y) => (BODEN - y > 49 ? "#5a5a86" : BODEN - y > 45 ? "#8a6a8c" : "#4a4664");
-  p.vieleck(glas, glatt([[33, -42], [46, -47], [60, -51], [76, -53.5], [90, -54], [103, -52], [115, -47.5], [128, -41], [100, -40], [60, -40.5]]));
-  p.linie("#0c0c12", LINKS + 82, BODEN - 53, LINKS + 80, BODEN - 41, 3); // B-Säule
-  p.linie("#0c0c12", LINKS + 47, BODEN - 47, LINKS + 53, BODEN - 41, 2);
-  p.linie("#d9c6d8", LINKS + 92, BODEN - 51, LINKS + 86, BODEN - 43);
-  p.linie("#4a5068", LINKS + 10, BODEN - 40, LINKS + 60, BODEN - 39); // Schulterlinie
-  p.linie("#4a5068", LINKS + 60, BODEN - 39, LINKS + 136, BODEN - 38);
-  p.linie("#5c6480", LINKS + 138, BODEN - 39, LINKS + 166, BODEN - 32);
-  for (const [x, o] of [[80, 39], [120, 38], [56, 30]]) p.linie("#06060a", LINKS + x, BODEN - o, LINKS + x - (x === 56 ? -2 : 1), BODEN - 11);
-  for (const x of [62, 101]) p.rect("#5c6480", LINKS + x, BODEN - 34, 11, 1); // versenkte Türgriffe
-  p.rect("#0c0c12", LINKS + 113, BODEN - 43, 8, 4); // Spiegel
-  p.rect("#4a5068", LINKS + 113, BODEN - 43, 7, 1);
-  p.vieleck(licht ? "#ffffff" : "#cfd8ea", glatt([[164, -30], [172, -29], [181, -23], [178, -22], [168, -25]]));
-  p.vieleck(licht ? "#ff5a4a" : "#b3202c", glatt([[2, -34], [6, -37], [20, -38], [18, -35], [8, -33], [5, -28], [2, -28]]));
+  const glas = (y) => (BODEN - y > 51 ? "#5a5a86" : BODEN - y > 47 ? "#8a6a8c" : "#4a4664");
+  p.vieleck(glas, glatt([[27, -44.5], [40, -50], [54, -54], [68, -56], [82, -56.5], [94, -55], [106, -50], [119, -43], [90, -42.5], [50, -43]]));
+  p.linie("#0c0c12", LINKS + 75, BODEN - 56, LINKS + 73, BODEN - 43, 3); // B-Säule
+  p.linie("#0c0c12", LINKS + 39, BODEN - 50, LINKS + 45, BODEN - 43, 2);
+  p.linie("#d9c6d8", LINKS + 85, BODEN - 53, LINKS + 79, BODEN - 45);
+  p.linie("#4a5068", LINKS + 8, BODEN - 42, LINKS + 52, BODEN - 41); // Schulterlinie
+  p.linie("#4a5068", LINKS + 52, BODEN - 41, LINKS + 124, BODEN - 40);
+  p.linie("#5c6480", LINKS + 126, BODEN - 41, LINKS + 153, BODEN - 34);
+  p.linie("#06060a", LINKS + 73, BODEN - 41, LINKS + 72, BODEN - 11);
+  p.linie("#06060a", LINKS + 110, BODEN - 40, LINKS + 109, BODEN - 11);
+  p.linie("#06060a", LINKS + 49, BODEN - 31, LINKS + 51, BODEN - 11);
+  for (const x of [56, 92]) p.rect("#5c6480", LINKS + x, BODEN - 36, 10, 1); // versenkte Türgriffe
+  p.rect("#0c0c12", LINKS + 104, BODEN - 45, 8, 4); // Spiegel
+  p.rect("#4a5068", LINKS + 104, BODEN - 45, 7, 1);
+  p.vieleck(licht ? "#ffffff" : "#cfd8ea", glatt([[147, -33], [154, -32], [163, -25], [160, -24], [150, -28]]));
+  p.vieleck(licht ? "#ff5a4a" : "#b3202c", glatt([[1, -37], [4, -40], [17, -41], [15, -38], [7, -36], [4, -31], [1, -31]]));
   if (licht) {
-    p.rect("rgba(255, 246, 214, 0.55)", LINKS + 181, BODEN - 27, 5, 6);
-    p.rect("rgba(255, 90, 74, 0.5)", LINKS - 2, BODEN - 37, 4, 8);
+    p.rect("rgba(255, 246, 214, 0.55)", LINKS + 163, BODEN - 29, 5, 6);
+    p.rect("rgba(255, 90, 74, 0.5)", LINKS - 3, BODEN - 40, 4, 8);
   }
-  p.rect("#0c0c12", LINKS + 178, BODEN - 12, 7, 3);
+  p.rect("#0c0c12", LINKS + 160, BODEN - 12, 7, 3);
+  p.bild(PFERD, { g: "#ffd24a", h: "#c8922a" }, LINKS + 113, BODEN - 35);
   const felge = { felge: "#6a6e7a", felgeDunkel: "#2f323b", speichen: 9 };
-  for (const x of [39, 151]) {
-    p.ellipse("#06060a", LINKS + x, BODEN - 14, 15, 15);
-    rad(p, LINKS + x, BODEN - 13, 13, winkel, felge);
+  for (const x of [31, 139]) {
+    p.ellipse("#06060a", LINKS + x, BODEN - 15, 16, 16);
+    rad(p, LINKS + x, BODEN - 14, 14, winkel, felge);
   }
-  p.rect("#0c0c12", LINKS + 54, BODEN - 8, 82, 3);
+  p.rect("#0c0c12", LINKS + 47, BODEN - 8, 76, 3);
 }
 
 function audi(p, { winkel }) {

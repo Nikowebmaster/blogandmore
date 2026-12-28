@@ -9,7 +9,7 @@ const TESLA_X = 172, AUDI_X = 1010;
 const DINGE = {
   haustuer: { name: "Haustür", flaeche: [82, 98, 46, 86], ziel: [105, 196], blick: "hinten" },
   hausnummer: { name: "Hausnummer", flaeche: [134, 104, 20, 22], ziel: [130, 196], blick: "hinten" },
-  tesla: { name: "Tesla", flaeche: [TESLA_X + 2, 128, 188, 60], ziel: [270, 202], blick: "hinten" },
+  tesla: { name: "Tesla", flaeche: [TESLA_X + 20, 126, 172, 62], ziel: [276, 202], blick: "hinten" },
   wegweiser: { name: "Wegweiser", flaeche: [366, 96, 62, 26], ziel: [384, 198], blick: "hinten" },
   zimmerfenster: { name: "Mein Fenster", flaeche: [146, 44, 58, 48], ziel: [150, 202], blick: "hinten" },
   haus: { name: "Haus Nummer 5", flaeche: [30, 4, 278, 180], ziel: [150, 202], blick: "hinten" },

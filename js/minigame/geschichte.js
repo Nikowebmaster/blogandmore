@@ -222,7 +222,7 @@ export const REAKTIONEN = {
   zimmerfenster: { schau: (g) => g.sag(g.s.musikAn ? "Mein Zimmer. Die Technics hört man bis auf die Straße." : g.s.lichtAus ? "Mein Zimmer. Finster, aber der Kaktus hält die Stellung." : "Mein Zimmer. Der Kaktus hält die Stellung.") },
   haus: { schau: "Mein Haus. Ziegeldach, dicke Mauern, dünne Nachbarwände." },
   tesla: {
-    schau: ["Mein Model 3. Schwarz, mit Felgen in Anthrazit.", "Leise wie eine Katze. Nur schneller."],
+    schau: ["Mein Model 3. Schwarz, mit Felgen in Anthrazit.", "Das goldene Pferd am Kotflügel hat sonst keiner.", "Leise wie eine Katze. Nur schneller."],
     oeffne: einsteigen, benutze: einsteigen, ziehe: einsteigen,
     druecke: "Nicht auf den Lack greifen! Das gibt Fingerabdrücke.",
     rede: "Na, voll geladen?",
