@@ -38,46 +38,69 @@ const PFERD = [
   "hgggggg.",
 ];
 
+// Tesla-Rad: fast geschlossene Felge in Anthrazit, fünf breite Speichen mit Schlitzen dazwischen
+function speichenrad(p, mx, my, r, winkel) {
+  p.ellipse("#0b0b10", mx, my, r, r);
+  p.ellipse("#26262e", mx, my, r - 1, r - 1);
+  p.ellipse("#0b0b10", mx, my, r - 3, r - 3);
+  const abstand = (Math.PI * 2) / 5, felge = r - 3.4;
+  for (let y = -r; y <= r; y++) {
+    for (let x = -r; x <= r; x++) {
+      const d = Math.hypot(x, y);
+      if (d > felge) continue;
+      const w = (Math.atan2(y, x) - winkel + Math.PI * 4) % abstand;
+      let farbe = "#525662";
+      if (d > 3.5 && d < felge - 0.8 && w < 0.44) farbe = "#0e0e14"; // Schlitz
+      else if (d > 3 && w > 1.02) farbe = "#7a7e8c"; // Lichtkante
+      p.rect(farbe, mx + x, my + y);
+    }
+  }
+  p.rect("#a4a8b4", mx, my - 1, 1, 2);
+}
+
 function tesla(p, { winkel, licht }) {
-  const lack = (y) => {
-    const h = BODEN - y;
-    return h > 40 ? "#1a1c26" : h > 36 ? "#3d4358" : h > 33 ? "#262a38" : h > 16 ? "#14151d" : h > 12 ? "#20232f" : "#0c0c12";
-  };
-  p.rect("rgba(20, 10, 24, 0.45)", LINKS + 2, BODEN, 165, 3);
-  // Kurze Haube, hohe runde Kabine, Heck mit kleiner Abrisskante, kein Grill
-  p.vieleck(lack, glatt([
-    [5, -7], [1, -13], [0, -25], [2, -35], [3, -42], [11, -43], [22, -46], [36, -51.5], [52, -56], [68, -58.5], [82, -59],
-    [95, -57.5], [108, -52.5], [121, -45.5], [132, -41.5], [146, -38], [157, -33.5], [164, -27], [167, -20], [167, -11], [163, -6],
-  ]));
-  // Glas bis weit nach hinten, der Abendhimmel spiegelt sich
-  const glas = (y) => (BODEN - y > 51 ? "#5a5a86" : BODEN - y > 47 ? "#8a6a8c" : "#4a4664");
-  p.vieleck(glas, glatt([[27, -44.5], [40, -50], [54, -54], [68, -56], [82, -56.5], [94, -55], [106, -50], [119, -43], [90, -42.5], [50, -43]]));
-  p.linie("#0c0c12", LINKS + 75, BODEN - 56, LINKS + 73, BODEN - 43, 3); // B-Säule
-  p.linie("#0c0c12", LINKS + 39, BODEN - 50, LINKS + 45, BODEN - 43, 2);
-  p.linie("#d9c6d8", LINKS + 85, BODEN - 53, LINKS + 79, BODEN - 45);
-  p.linie("#4a5068", LINKS + 8, BODEN - 42, LINKS + 52, BODEN - 41); // Schulterlinie
-  p.linie("#4a5068", LINKS + 52, BODEN - 41, LINKS + 124, BODEN - 40);
-  p.linie("#5c6480", LINKS + 126, BODEN - 41, LINKS + 153, BODEN - 34);
-  p.linie("#06060a", LINKS + 73, BODEN - 41, LINKS + 72, BODEN - 11);
-  p.linie("#06060a", LINKS + 110, BODEN - 40, LINKS + 109, BODEN - 11);
-  p.linie("#06060a", LINKS + 49, BODEN - 31, LINKS + 51, BODEN - 11);
-  for (const x of [56, 92]) p.rect("#5c6480", LINKS + x, BODEN - 36, 10, 1); // versenkte Türgriffe
-  p.rect("#0c0c12", LINKS + 104, BODEN - 45, 8, 4); // Spiegel
-  p.rect("#4a5068", LINKS + 104, BODEN - 45, 7, 1);
-  p.vieleck(licht ? "#ffffff" : "#cfd8ea", glatt([[147, -33], [154, -32], [163, -25], [160, -24], [150, -28]]));
-  p.vieleck(licht ? "#ff5a4a" : "#b3202c", glatt([[1, -37], [4, -40], [17, -41], [15, -38], [7, -36], [4, -31], [1, -31]]));
+  p.rect("rgba(20, 10, 24, 0.45)", LINKS + 3, BODEN, 165, 3);
+  // Umriss: flache Haube, Kabine weit vorne, Dach fällt in einem Zug zur Abrisskante
+  p.vieleck((y) => (BODEN - y < 9 ? "#08080d" : "#14151d"), glatt([[157, -6], [169.5, -10], [170, -20], [170, -23.5], [167, -26.5], [164, -28.5], [159.5, -30.5], [153, -33.5], [145, -35.5], [136.5, -36.5], [128, -37], [123, -40], [117.5, -43], [110, -47], [100, -51], [90, -53.5], [80, -55], [68.5, -55.5], [57, -55], [47, -54], [37, -52], [27, -48.5], [18.5, -45], [11, -42], [3, -40.5], [3.5, -37.5], [2.5, -31.5], [2, -25.5], [0, -22.5], [1, -15], [3.5, -11.5], [16, -7.5], [43.5, -5.5], [127.5, -5.5]]));
+  // Spiegelungen im schwarzen Lack
+  p.vieleck("#2a2e3e", glatt([[164.5, -27.5], [153, -32.5], [136.5, -35.5], [122.5, -36], [122.5, -33], [141.5, -33], [156.5, -29.5]]));
+  p.vieleck("#2a2e3e", glatt([[121, -35.5], [76, -37.5], [32.5, -39.5], [13.5, -39.5], [13.5, -36.5], [33.5, -34.5], [76, -31.5], [121, -31.5]]));
+  p.vieleck("#3e445a", glatt([[121, -35.5], [76, -37.5], [32.5, -39.5], [13.5, -39.5], [13.5, -38.5], [76, -35.5], [121, -34]]));
+  p.vieleck("#1e212c", glatt([[13.5, -31.5], [2.5, -30.5], [1, -21.5], [2.5, -16], [12, -17.5]]));
+  p.vieleck("#4a5068", glatt([[115, -14], [96.5, -16.5], [76, -18], [48.5, -18.5], [52, -16.5], [76, -15.5], [96.5, -14.5]]));
+  p.linie("#5c6480", LINKS + 108, BODEN - 48, LINKS + 80, BODEN - 56);
+  p.linie("#5c6480", LINKS + 80, BODEN - 56, LINKS + 57, BODEN - 55);
+  p.linie("#5c6480", LINKS + 57, BODEN - 55, LINKS + 30, BODEN - 50);
+  // Fenster, die B-Säule neigt sich nach hinten
+  const glas = (y) => (BODEN - y > 48 ? "#6a6a98" : BODEN - y > 43 ? "#a47c98" : "#5c5676");
+  p.vieleck("#08080d", glatt([[118, -36.5], [108, -43], [100, -48], [90, -51.5], [80, -53], [68.5, -53.5], [57, -53.5], [46, -52], [37, -50], [25, -45], [30.5, -42], [38.5, -40.5], [76.5, -37.5]]));
+  p.vieleck(glas, glatt([[114.5, -37], [107, -42.5], [99.5, -47], [89.5, -50.5], [81, -52], [72.5, -52.5], [76.5, -39], [105, -37.5]]));
+  p.vieleck(glas, glatt([[67, -52.5], [57, -52], [47, -51], [39, -49], [40, -41], [71, -39.5]]));
+  p.vieleck(glas, glatt([[36.5, -48.5], [32, -47], [27, -45], [31.5, -43], [37, -42]]));
+  p.linie("#d9c6d8", LINKS + 87, BODEN - 49, LINKS + 93, BODEN - 41);
+  p.linie("#d9c6d8", LINKS + 57, BODEN - 51, LINKS + 61, BODEN - 42);
+  p.linie("#050508", LINKS + 122, BODEN - 36, LINKS + 121, BODEN - 12);
+  p.linie("#050508", LINKS + 75, BODEN - 38, LINKS + 76, BODEN - 12);
+  p.linie("#050508", LINKS + 32, BODEN - 39, LINKS + 38, BODEN - 27);
+  p.linie("#050508", LINKS + 38, BODEN - 27, LINKS + 46, BODEN - 12);
+  for (const [x, o] of [[79, 34], [38, 36]]) p.rect("#0a0a10", LINKS + x, BODEN - o, 9, 2), p.rect("#626a86", LINKS + x, BODEN - o + 1, 9, 1); // versenkte Türgriffe
+  p.vieleck("#0c0c12", glatt([[115, -37.5], [113, -41.5], [110, -42.5], [105.5, -41], [105.5, -36.5], [111.5, -35.5]])); // Spiegel
+  p.linie("#5c6480", LINKS + 112, BODEN - 42, LINKS + 107, BODEN - 41);
+  // Flacher Scheinwerfer, zieht sich schmal in den Kotflügel
+  p.vieleck(licht ? "#ffffff" : "#c4cddf", glatt([[166.5, -25.5], [164.5, -28], [158, -31], [150.5, -33.5], [153, -31.5], [161, -27.5]]));
+  // Heckleuchte: grauer Keil, nur innen rot
+  p.vieleck("#8b90a0", glatt([[13.5, -38], [3, -37.5], [2.5, -31.5], [6.5, -32.5]]));
+  p.vieleck(licht ? "#ff5a4a" : "#b3202c", glatt([[9.5, -36.5], [4, -36], [3.5, -33], [6.5, -33.5]]));
   if (licht) {
-    p.rect("rgba(255, 246, 214, 0.55)", LINKS + 163, BODEN - 29, 5, 6);
-    p.rect("rgba(255, 90, 74, 0.5)", LINKS - 3, BODEN - 40, 4, 8);
+    p.rect("rgba(255, 246, 214, 0.55)", LINKS + 165, BODEN - 29, 6, 5);
+    p.rect("rgba(255, 90, 74, 0.5)", LINKS - 1, BODEN - 38, 5, 7);
   }
-  p.rect("#0c0c12", LINKS + 160, BODEN - 12, 7, 3);
-  p.bild(PFERD, { g: "#ffd24a", h: "#c8922a" }, LINKS + 113, BODEN - 35);
-  const felge = { felge: "#6a6e7a", felgeDunkel: "#2f323b", speichen: 9 };
-  for (const x of [31, 139]) {
-    p.ellipse("#06060a", LINKS + x, BODEN - 15, 16, 16);
-    rad(p, LINKS + x, BODEN - 14, 14, winkel, felge);
+  p.rect("#2f323b", LINKS + 163, BODEN - 13, 6, 2); // Lufteinlass vorne
+  p.bild(PFERD, { g: "#ffd24a", h: "#c8922a" }, LINKS + 123, BODEN - 36);
+  for (const x of [29, 143]) {
+    p.ellipse("#050508", LINKS + x, BODEN - 14, 15, 15);
+    speichenrad(p, LINKS + x, BODEN - 13, 13, winkel);
   }
-  p.rect("#0c0c12", LINKS + 47, BODEN - 8, 76, 3);
 }
 
 function audi(p, { winkel }) {
@@ -146,7 +169,7 @@ export function autoBild(modell, { stufe = 0, licht = false, nachLinks = false }
       ctx.scale(-1, 1);
       ctx.drawImage(autoBild(modell, { stufe, licht }), 0, 0);
     } else {
-      MODELLE[modell](stift(ctx), { winkel: 0.3 + stufe * 0.18, licht });
+      MODELLE[modell](stift(ctx), { winkel: 0.3 + stufe * 0.314, licht });
     }
     fertig.set(schluessel, canvas);
   }
