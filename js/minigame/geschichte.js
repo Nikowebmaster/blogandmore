@@ -29,7 +29,7 @@ export const GEGENSTAENDE = {
       g.s.satt = true;
       await g.sag(g.s.kleidung === "bade" ? "Na geh! Alles auf den Bauch getropft. Praktisch, das wasch ich im Freibad ab." : "Na geh! Jetzt hab ich mir das ganze Gewand angepatzt.");
       await g.pose("Mahlzeit! Das war der beste Kebab der Stadt.");
-      await g.sag("So, satt bin ich. Jetzt kann ich zu Margit. Ihr Mixer ist kaputt.");
+      await abschluss(g);
     },
   },
   pommes: {
@@ -44,6 +44,17 @@ export const GEGENSTAENDE = {
   milch: { name: "Milch", schau: "Milch, eiskalt. Haltbar bis morgen, also schnell." },
   pulver: { name: "Eiweißpulver", schau: "Geschmacksrichtung Vanille-Beton. Macht angeblich starke Arme." },
   rucksack: { name: "Rucksack", schau: "Jause, Pflaster, Ladekabel. Ich bin bereit für alles." },
+};
+
+// Kebab, Margit und Freibad gehen in jeder Reihenfolge; nach dem letzten der drei kommt die Schlusskarte
+const abschluss = async (g) => {
+  const offen = [
+    !g.s.satt && "der Kebab",
+    !g.s.shakeGetrunken && "der kaputte Mixer bei Margit",
+    !g.s.arschbomben && "eine Arschbombe im Freibad",
+  ].filter(Boolean);
+  if (!offen.length) return g.ende();
+  await g.sag(offen.length > 1 ? `Der Sonntag ist noch lang. Offen sind noch ${offen.join(" und ")}.` : `Jetzt fehlt mir nur noch ${offen[0]}.`);
 };
 
 export const START = [
@@ -111,7 +122,7 @@ export function standardSpruch(verb) {
  * Für jedes Ding: Verb → Text, Liste von Texten oder Funktion.
  * Funktionen bekommen das Spiel "g" mit: g.s (Zustand), g.sag(), g.greif(),
  * g.gib(), g.musik(), g.fernsehen(), g.tippen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) g.wechsle() (Raum),
- * g.blinken(), g.waehleFahrziel(), g.fahre(), g.losfahren() (Tesla), g.werfen(), g.essen(), g.mixen(), g.klack(), g.bahn(), g.eintauchen(), g.geh(), g.warte(),
+ * g.blinken(), g.waehleFahrziel(), g.fahre(), g.losfahren() (Tesla), g.werfen(), g.essen(), g.mixen(), g.curls(), g.muskel(), g.klack(), g.bahn(), g.eintauchen(), g.geh(), g.warte(),
  * g.verbrauche() (Gegenstand weg), g.ort() und g.ende(). g.sag(text, "marco") lässt eine Nebenfigur reden.
  */
 const lade = async (g, auf) => {
@@ -239,7 +250,6 @@ const einsteigen = async (g) => {
     return g.sag(g.s.kleidung === "bade" ? "Sommer, Sonne, Chlorgeruch. Herrlich!" : "Herrlich! Nur die Badehose hängt noch daheim im Kasten.");
   }
   if (ziel === "margit") {
-    if (!g.s.satt) return g.sag("Zu Margit? Mit leerem Magen repariere ich keinen Mixer. Zuerst essen.");
     if (hier === "margit") return g.sag("Da bin ich ja schon.");
     await g.fahre("margit", 44, 136);
     return g.s.beiMargit ? g.sag("Ich bin's wieder!") : begruessung(g);
@@ -323,7 +333,7 @@ const mixerEinschalten = async (g) => {
   g.s.shakeGetrunken = true;
   await sie(g, "Mmmh! Der beste Shake, den ich je getrunken hab.");
   await g.pose("Ein Buttermesser und ein bisserl Talent. Mehr braucht es nicht.");
-  await g.ende();
+  await abschluss(g);
 };
 
 const mixerReparieren = async (g) => {
@@ -363,6 +373,16 @@ const kuehlTuer = (auf) => async (g) => {
   await g.greif();
   g.s.margitKuehlAuf = auf;
   if (auf) await g.sag(g.s.milchGenommen ? "Gemüse, Käse, noch mehr Gemüse. Vorbildlich." : "Gemüse, Käse, noch mehr Gemüse. Und Milch!");
+};
+
+// Aufheben, drei Curls, wieder hinlegen und den Arm herzeigen
+const trainieren = async (g) => {
+  await g.greif();
+  g.s.hantelnInDerHand = true;
+  await g.curls(3);
+  await g.greif();
+  g.s.hantelnInDerHand = false;
+  await g.muskel("Schau wie die Venen am Arm rauskommen, Margit");
 };
 
 const vonMargitWeg = (g) => einsteigen(g);
@@ -438,7 +458,8 @@ const arschbombe = async (g, sprung, gross, spruch) => {
   if (erste) {
     await g.sag("Chris! Das war die beste Arschbombe, die wir jemals gesehen haben!", "blonde");
     await g.sag("Die allerbeste! Ich bin bis zum Hut nass.", "bruenette");
-    return g.pose("Man tut, was man kann.");
+    await g.pose("Man tut, was man kann.");
+    return abschluss(g);
   }
   await g.sag("Schon wieder! Das ist jetzt die beste Arschbombe aller Zeiten!", g.s.arschbomben % 2 ? "blonde" : "bruenette");
 };
@@ -688,7 +709,7 @@ export const REAKTIONEN = {
   stehlampe: { schau: "Eine Stehlampe. Steht. Lampt.", benutze: "Es ist hell genug." },
   regal: { schau: ["Kochbücher, Krimis und ein Pokal.", "Erster Platz im Armdrücken. Da leg ich mich lieber nicht an."], nimm: "Ausborgen ja, zurückbringen nie. Lieber nicht.", oeffne: "Kein Geheimfach. Nicht jeder hat eins im Buch." },
   wanduhr: { schau: "Die geht genau. Meine Submariner sagt das auch." },
-  hanteln: { schau: "Margits Hanteln. Rosa, aber schwer.", nimm: "Hnnngg! ... Sagen wir, ich wollte nur schauen.", benutze: "Eins ... zwei ... reicht für heute.", ziehe: "Hnnngg! ... Sagen wir, ich wollte nur schauen." },
+  hanteln: { schau: "Margits Hanteln. Rosa, aber schwer.", nimm: trainieren, benutze: trainieren, ziehe: trainieren },
   yogamatte: { schau: "Eine Yogamatte. Für Leute, die ihre Zehen erreichen.", benutze: "Der herabschauende Hund bin höchstens ich nach dem Aufstehen." },
   poster: {
     schau: ["Knight Rider! Der Held meiner Kindheit.", "Und das Auto war immer gescheiter als alle anderen."],

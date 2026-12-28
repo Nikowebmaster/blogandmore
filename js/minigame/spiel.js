@@ -31,7 +31,7 @@ const neuerZustand = () => ({
   platsch: null, arschbomben: 0, kassaAuf: false, kassaSeit: 0,
   beiMargit: false, margitGang: null, margitWinkt: false, margitTrinktSeit: null, margitErklaert: false, margitKuehlAuf: false,
   bananeGenommen: false, milchGenommen: false, pulverGenommen: false,
-  mixerGanz: false, imMixer: [], mixtSeit: null, shakeFertig: false, shakeGetrunken: false,
+  hantelnInDerHand: false, mixerGanz: false, imMixer: [], mixtSeit: null, shakeFertig: false, shakeGetrunken: false,
   redet: null, // Nebenfigur, die gerade spricht
 });
 
@@ -253,6 +253,24 @@ async function essen(was = "essen") {
   if (was === "essen") s.fleckAuf = s.kleidung; // der Fleck bleibt auf diesem Gewand
 }
 
+// Hanteln heben: je Curl hinauf, halten, hinunter
+const CURLZEIT = 1100, CURLBILDER = [0, 1, 2, 3, 3, 3, 2, 1, 0, 0];
+async function curls(anzahl) {
+  held.blick = "vorne";
+  held.curlSeit = performance.now();
+  await warte(CURLZEIT * anzahl);
+  held.curlSeit = null;
+  held.blick = "rechts"; // zurück zum Ablageplatz
+}
+const curlBild = (t) => `curl${CURLBILDER[Math.floor(((t % CURLZEIT) / CURLZEIT) * CURLBILDER.length)]}`;
+
+async function muskel(text) {
+  held.blick = "vorne";
+  held.muskel = true;
+  await sag(text);
+  held.muskel = false;
+}
+
 const MIXZEIT = 2800;
 async function mixen() {
   s.mixtSeit = performance.now();
@@ -354,7 +372,7 @@ function weiterspielen() {
   held.blick = "vorne";
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, mixen, klack: spieleKlack, bahn, eintauchen, geh: geheZu, warte, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, mixen, curls, muskel, klack: spieleKlack, bahn, eintauchen, geh: geheZu, warte, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -645,7 +663,7 @@ function zeichneBild(zeit) {
   vorher = zeit;
   // Solange etwas passiert, beginnt die Wartezeit immer wieder von vorne
   if (beschaeftigt || ziel || gespraech) letzteAktion = zeit;
-  const vertreib = held.isstSeit !== null ? `${held.isst}${Math.floor((zeit - held.isstSeit) / 350) % 2}${bissen(zeit)}` : held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
+  const vertreib = held.curlSeit !== null ? curlBild(zeit - held.curlSeit) : held.muskel ? "muskel" : held.isstSeit !== null ? `${held.isst}${Math.floor((zeit - held.isstSeit) / 350) % 2}${bissen(zeit)}` : held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
   if (vertreib) held.blick = "vorne";
   bewege(dt);
   kameraX += (kameraZiel() - kameraX) * Math.min(1, dt * 5);
@@ -718,7 +736,7 @@ function passeGroesseAn() {
 async function neustart() {
   const meineRunde = ++runde;
   s = neuerZustand();
-  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, isstSeit: null, versteckt: false, luft: false, drehung: 0, hocke: false, isst: "essen" };
+  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, isstSeit: null, versteckt: false, luft: false, drehung: 0, hocke: false, isst: "essen", curlSeit: null, muskel: false };
   blende = 0;
   betritt("zimmer");
   musik(false);

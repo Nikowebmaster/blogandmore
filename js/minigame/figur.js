@@ -390,6 +390,33 @@ function zeitvertreibArm(p, x, oben, was) {
     uhr(p, hx + 5, hy + 1);
     p.rect("#ffd84a", hx - 3, hy - 1, 5, 2);
     p.rect(HAUT, hx + 1, hy - 1, 5, 4);
+  } else if (was.startsWith("curl")) { // beide Unterarme schwenken mit den Hanteln nach oben
+    const [dx, dy] = [[1, 9], [5, 5], [5, -2], [1, -7]][Number(was[4])];
+    for (const seite of [-1, 1]) {
+      const ex = x + seite * 12, ey = oben + 13, hx = ex + seite * dx, hy = ey + dy;
+      p.linie(kleid.armDunkel, ex, ey, hx, hy, 4);
+      p.linie(kleid.arm, x + seite * 10, sy, ex, ey, 5);
+      kurzarm(p, x + seite * 10, sy, ex, ey);
+      if (seite > 0) uhr(p, (ex + hx) / 2 - 1, (ey + hy) / 2 - 1);
+      p.rect("#9aa0ae", hx - 5, hy, 11, 2); // Hantel
+      for (const gx of [-7, 4]) p.rect("#d0506a", hx + gx, hy - 3, 4, 8), p.rect("#f08aa0", hx + gx, hy - 3, 4, 1);
+      p.rect(HAUT, hx - 2, hy - 1, 5, 4);
+    }
+  } else if (was === "muskel") { // angewinkelter Arm, die Venen treten hervor
+    const ex = x + 18, ey = oben + 6;
+    p.linie(kleid.arm, sx, sy, ex, ey, 6);
+    p.rect(kleid.arm, x + 12, oben + 1, 5, 3); // Bizeps
+    p.linie(kleid.arm, ex, ey, x + 17, oben - 6, 5);
+    kurzarm(p, sx, sy, ex, ey);
+    uhr(p, x + 15, oben - 6);
+    p.rect(HAUT, x + 14, oben - 12, 6, 6);
+    p.rect(HAUT_DUNKEL, x + 14, oben - 9, 3, 1);
+    if (kleid.arm === HAUT) {
+      const vene = "#7d84b4";
+      p.linie(vene, x + 19, oben + 6, x + 18, oben - 1);
+      p.rect(vene, x + 17, oben + 1, 1, 2);
+      p.linie(vene, x + 14, oben + 3, x + 17, oben + 5);
+    }
   } else if (was.startsWith("shake")) { // Glas an den Mund, der Shake wird weniger
     const gy = was[5] === "1" ? oben + 6 : oben - 6, voll = 9 - Number(was[6]) * 3;
     p.linie(kleid.arm, sx, sy, x + 15, oben + 9, 5);
@@ -486,7 +513,7 @@ function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose,
   if (pose === null) {
     for (const seite of [-1, 1]) {
       const ax = seite < 0 ? x - 13 : x + 8;
-      if (zeitvertreib && (seite > 0 || zeitvertreib.startsWith("pommes"))) continue;
+      if (zeitvertreib && (seite > 0 || /^(pommes|curl)/.test(zeitvertreib))) continue;
       if (greift && seite > 0) {
         p.linie(kleid.arm, x + 10, oben + 5, x + 14, oben - 3, 5);
         kurzarm(p, x + 10, oben + 5, x + 14, oben - 3);

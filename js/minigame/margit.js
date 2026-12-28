@@ -178,7 +178,7 @@ const DINGE = {
   stehlampe: hinten(352, "Stehlampe", [340, 36, 24, 88]),
   regal: hinten(404, "Bücherregal", [374, 30, 60, 94]),
   wanduhr: hinten(486, "Wanduhr", [472, 20, 28, 28]),
-  hanteln: hinten(466, "Hanteln", [448, 106, 36, 18]),
+  hanteln: { name: "Hanteln", flaeche: [448, 106, 36, 18], ziel: [434, 134], blick: "rechts" },
   yogamatte: hinten(508, "Yogamatte", [494, 76, 18, 48]),
 };
 
@@ -223,7 +223,7 @@ function waende(p) {
   p.raster("rgba(70, 90, 96, 0.35)", ECKE + 12, 8, 6, 118);
 }
 
-function wohnzimmer(p) {
+function wohnzimmer(p, s) {
   // Wohnungstür
   p.rect("#cdb48e", 14, 30, 50, 96);
   p.rect("#fffaf0", 16, 32, 46, 94);
@@ -317,7 +317,7 @@ function wohnzimmer(p) {
   p.rect("#d8d2c4", 416, 114, 11, 8); // Pflanze im Fach
   for (const [dx, dy] of [[-4, -8], [0, -10], [4, -8], [6, -3], [-6, -3]]) p.linie("#5faa58", 421, 114, 421 + dx, 114 + dy, 2);
   // Hanteln und Yogamatte
-  for (const [x, y] of [[450, 118], [462, 111]]) {
+  if (!s.hantelnInDerHand) for (const [x, y] of [[450, 118], [462, 111]]) {
     p.rect("#9aa0ae", x + 4, y + 1, 12, 2);
     for (const dx of [0, 15]) p.rect("#d0506a", x + dx, y - 2, 5, 8), p.rect("#f08aa0", x + dx, y - 2, 5, 1);
   }
@@ -445,12 +445,12 @@ function mixer(p, s, zeit) {
 
 let fertig = null, fertigFuer = "";
 function standbild(s) {
-  const schluessel = [s.margitKuehlAuf, s.milchGenommen, s.bananeGenommen, s.pulverGenommen].join();
+  const schluessel = [s.margitKuehlAuf, s.milchGenommen, s.bananeGenommen, s.pulverGenommen, s.hantelnInDerHand].join();
   if (schluessel === fertigFuer) return fertig;
   fertig = leinwand(BREITE, HOEHE);
   const p = stift(fertig.getContext("2d"));
   waende(p);
-  wohnzimmer(p);
+  wohnzimmer(p, s);
   kueche(p, s);
   fertigFuer = schluessel;
   return fertig;
