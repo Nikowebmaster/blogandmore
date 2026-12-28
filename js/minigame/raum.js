@@ -1,9 +1,9 @@
 // Der Startraum: Zimmer mit Bett, Schreibtisch, Kasten und Kommode. Wird komplett per Code gezeichnet.
-import { leinwand, stift } from "./pixel.js";
+import { BUCHSTABEN, leinwand, stift } from "./pixel.js";
 
-export const RAUM_BREITE = 640;
-export const RAUM_HOEHE = 160;
-export const BODEN = { links: 16, rechts: 624, oben: 129, unten: 155 };
+const RAUM_BREITE = 640;
+const RAUM_HOEHE = 160;
+const BODEN = { links: 16, rechts: 624, oben: 129, unten: 155 };
 
 const WAND = "#6aa596", WAND_STREIF = "#74b0a0", WAND_DUNKEL = "#4d8577";
 const HOLZ = "#8d5a34", HOLZ_HELL = "#b27a48", HOLZ_DUNKEL = "#5f3a22", HOLZ_TIEF = "#3e2517";
@@ -11,7 +11,7 @@ const LEISTE = "#efe0c0", LEISTE_DUNKEL = "#c4ae86";
 
 // Antippbare Dinge. flaeche: x, y, Breite, Höhe (oder Funktion des Zustands).
 // ziel: wohin die Figur dafür geht. leuchtet: auch ohne Licht zu erkennen.
-export const DINGE = {
+const DINGE = {
   schluessel: { name: "Schlüssel", flaeche: [233, 67, 9, 9], ziel: [206, 130], blick: "hinten", sichtbar: (s) => !s.schluesselGenommen },
   kaktus: { name: "Kaktus", flaeche: [215, 62, 28, 26], ziel: [206, 130], blick: "hinten" },
   zange: { name: "Grillzange", flaeche: [130, 87, 44, 8], ziel: [116, 131], blick: "hinten", sichtbar: (s) => s.ladeOffen && !s.zangeGenommen },
@@ -42,17 +42,6 @@ export const DINGE = {
   fenster: { name: "Fenster", flaeche: [198, 14, 96, 74], ziel: [262, 129], blick: "hinten", leuchtet: true },
   heizung: { name: "Heizung", flaeche: [208, 96, 76, 26], ziel: [262, 129], blick: "hinten" },
 };
-
-export function dingBei(x, y, zustand, toleranz = 0) {
-  const treffer = Object.entries(DINGE).filter(([, d]) => !d.sichtbar || d.sichtbar(zustand));
-  for (let t = 0; t <= toleranz; t += 3) {
-    for (const [id, { flaeche }] of treffer) {
-      const [fx, fy, b, h] = typeof flaeche === "function" ? flaeche(zustand) : flaeche;
-      if (x >= fx - t && x < fx + b + t && y >= fy - t && y < fy + h + t) return id;
-    }
-  }
-  return null;
-}
 
 function wandUndBoden(p) {
   p.rect(WAND, 0, 0, RAUM_BREITE, 126);
@@ -172,16 +161,6 @@ function kasten(p, s) {
   p.rect(HOLZ_TIEF, 68, 123, 5, 4);
   p.rect(HOLZ_TIEF, 111, 123, 5, 4);
 }
-
-// 3x5-Pixel-Buchstaben für Poster und Stereoanlage
-const BUCHSTABEN = {
-  K: ["x.x", "xx.", "x..", "xx.", "x.x"], N: ["xx.", "x.x", "x.x", "x.x", "x.x"],
-  I: ["xxx", ".x.", ".x.", ".x.", "xxx"], G: ["xxx", "x..", "x.x", "x.x", "xxx"],
-  H: ["x.x", "x.x", "xxx", "x.x", "x.x"], T: ["xxx", ".x.", ".x.", ".x.", ".x."],
-  R: ["xx.", "x.x", "xx.", "x.x", "x.x"], D: ["xx.", "x.x", "x.x", "x.x", "xx."],
-  E: ["xxx", "x..", "xx.", "x..", "xxx"], C: ["xxx", "x..", "x..", "x..", "xxx"],
-  S: ["xxx", "x..", "xxx", "..x", "xxx"],
-};
 
 function poster(p) {
   p.raster(WAND_DUNKEL, 315, 64, 62, 2);
@@ -767,7 +746,7 @@ function finsternis(s) {
 }
 
 /** Zeichnet den Raum; zeit in Millisekunden steuert alles Bewegte. */
-export function zeichneRaum(ctx, s, zeit) {
+function zeichneRaum(ctx, s, zeit) {
   const p = stift(ctx);
   ctx.drawImage(standbild(s), 0, 0);
 
@@ -835,3 +814,12 @@ export function zeichneRaum(ctx, s, zeit) {
   if (s.lichtAus) ctx.drawImage(finsternis(s), 0, 0);
   lichtschalter(p, s, zeit);
 }
+
+export const ZIMMER = {
+  breite: RAUM_BREITE, hoehe: RAUM_HOEHE,
+  boden: BODEN,
+  tempo: 62, // Raum-Pixel pro Sekunde
+  dinge: DINGE,
+  zeichne: zeichneRaum,
+  beschreibung: "Zimmer am Abend mit Tür, Kasten, Kommode mit Stereoanlage, Kaktus am Fenster, Bett, Knight-Rider-Poster, Schreibtisch mit PC, Lichtschalter, Fernseher und zweitem Fenster mit Blick auf den Flughafen",
+};

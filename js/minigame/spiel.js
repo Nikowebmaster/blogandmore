@@ -1,6 +1,7 @@
 // Spielablauf: Klicks, Gehen, Sprechen, Inventar und Kamera.
 import { figurBild, liegendBild, FUSS_X, FUSS_Y, GEHBILDER } from "./figur.js";
-import { BODEN, DINGE, dingBei, HUEGEL, RAUM_BREITE, RAUM_HOEHE, zeichneRaum } from "./raum.js";
+import { HUEGEL, ZIMMER } from "./raum.js";
+import { STRASSE } from "./strasse.js";
 import { schalteMusik, wecke } from "./musik.js";
 import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
@@ -9,7 +10,7 @@ const canvas = $("mg-bild"), buehne = $("mg-buehne"), sprache = $("mg-sprache");
 const satz = $("mg-satz"), verbFeld = $("mg-verben"), inventarFeld = $("mg-inventar"), endeKarte = $("mg-ende");
 const ctx = canvas.getContext("2d");
 
-const TEMPO = 62; // Raum-Pixel pro Sekunde
+const RAEUME = { zimmer: ZIMMER, strasse: STRASSE };
 const klemme = (wert, min, max) => Math.min(max, Math.max(min, wert));
 
 const neuerZustand = () => ({
@@ -18,6 +19,7 @@ const neuerZustand = () => ({
   kleidung: "alltag", handyGenommen: false, fernseherAn: false, broesel: false,
   teppichOffen: false, messerGenommen: false, gestolpert: false,
   lichtAus: false, pultladeOffen: false, buchAmTisch: false, buchOffen: false, geldGenommen: false,
+  warDraussen: false, ventilOffen: false, teslaOffen: false, teslaBlinkt: false, teslaFaehrtSeit: null,
 });
 
 let s, held, inventar, verb, erstes, unterMaus, kameraX, sichtBreite = 320;
@@ -25,6 +27,8 @@ let ziel = null;        // { x, y, fertig } solange die Figur geht
 let gespraech = null;   // laufende Sprechzeile, per Klick überspringbar
 let beschaeftigt = false;
 let letzteAktion = 0;
+let raum = ZIMMER;
+let blende = 0;         // 0 = Bild normal, 1 = schwarz (beim Raumwechsel)
 let runde = 0;          // zählt Neustarts, damit alte Abläufe nicht weiterlaufen
 
 /* ---------- Anzeige ---------- */
@@ -114,6 +118,42 @@ function musik(an) {
   schalteMusik(an);
 }
 
+async function blendeZu(wert) {
+  const start = blende, seit = performance.now();
+  while (blende !== wert) {
+    await new Promise(requestAnimationFrame);
+    blende = start + (wert - start) * Math.min(1, (performance.now() - seit) / 350);
+  }
+}
+
+function betritt(name) {
+  raum = RAEUME[name];
+  canvas.setAttribute("aria-label", raum.beschreibung);
+  schalteMusik(s.musikAn && raum === ZIMMER); // draußen hört man die Anlage nicht
+  passeGroesseAn();
+}
+
+async function wechsle(name, x, y, blick) {
+  await blendeZu(1);
+  Object.assign(held, { x, y, blick, strecke: 0 });
+  betritt(name);
+  await blendeZu(0);
+}
+
+async function blinken() {
+  s.teslaBlinkt = true;
+  await warte(1300);
+  s.teslaBlinkt = false;
+}
+
+async function losfahren() {
+  held.versteckt = true;
+  await warte(500);
+  s.teslaFaehrtSeit = performance.now();
+  await warte(2600);
+  return ende();
+}
+
 // Ein paar Sekunden aufs Handy schauen, per Klick überspringbar
 async function tippen() {
   held.tippt = performance.now();
@@ -156,13 +196,19 @@ function gib(id) {
 }
 
 async function ende() {
-  await pose("Auf ins Abenteuer!");
-  musik(false);
   endeKarte.hidden = false;
-  $("mg-neustart").focus({ preventScroll: true });
+  $("mg-weiter").focus({ preventScroll: true });
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, hat: (id) => inventar.includes(id) };
+// Nach der Schlusskarte weiter umschauen: das Auto steht wieder da
+function weiterspielen() {
+  endeKarte.hidden = true;
+  s.teslaFaehrtSeit = null;
+  held.versteckt = false;
+  held.blick = "vorne";
+}
+
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, losfahren, hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -170,8 +216,8 @@ function geheZu(x, y) {
   ziel?.fertig(false);
   return new Promise((fertig) => {
     ziel = {
-      x: klemme(x, BODEN.links, BODEN.rechts),
-      y: klemme(y, BODEN.oben, BODEN.unten),
+      x: klemme(x, raum.boden.links, raum.boden.rechts),
+      y: klemme(y, raum.boden.oben, raum.boden.unten),
       fertig: (angekommen) => { ziel = null; fertig(angekommen); },
     };
   });
@@ -185,7 +231,7 @@ async function spieleAb(reaktion, ersatzVerb) {
 
 async function handle(dingId, verbId, mitDing) {
   const meineRunde = runde;
-  const ding = DINGE[dingId];
+  const ding = raum.dinge[dingId];
   if (!(await geheZu(...ding.ziel)) || meineRunde !== runde) return;
   held.blick = ding.blick;
   const reaktion = mitDing ? KOMBINATIONEN[mitDing]?.[dingId] : REAKTIONEN[dingId]?.[verbId];
@@ -232,7 +278,7 @@ function raumPunkt(ereignis) {
   const r = canvas.getBoundingClientRect();
   return {
     x: Math.round(kameraX) + ((ereignis.clientX - r.left) / r.width) * sichtBreite,
-    y: ((ereignis.clientY - r.top) / r.height) * RAUM_HOEHE,
+    y: ((ereignis.clientY - r.top) / r.height) * raum.hoehe,
   };
 }
 
@@ -240,8 +286,20 @@ function raumPunkt(ereignis) {
 const trifftHeld = (x, y) => Math.abs(x - held.x) < 12 && y > held.y - 76 && y < held.y - 26;
 
 let naechsterSpruch = 0;
-const zuFinster = (id) => s.lichtAus && !DINGE[id].leuchtet;
-const nameVon = (id) => (zuFinster(id) ? "etwas im Finstern" : DINGE[id].name);
+function dingBei(x, y, toleranz = 0) {
+  const sichtbar = Object.entries(raum.dinge).filter(([, d]) => !d.sichtbar || d.sichtbar(s));
+  for (let t = 0; t <= toleranz; t += 3) {
+    for (const [id, { flaeche }] of sichtbar) {
+      const [fx, fy, b, h] = typeof flaeche === "function" ? flaeche(s) : flaeche;
+      if (x >= fx - t && x < fx + b + t && y >= fy - t && y < fy + h + t) return id;
+    }
+  }
+  return null;
+}
+
+const istFinster = () => s.lichtAus && raum === ZIMMER;
+const zuFinster = (id) => istFinster() && !raum.dinge[id].leuchtet;
+const nameVon = (id) => (zuFinster(id) ? "etwas im Finstern" : raum.dinge[id].name);
 
 function buehnenKlick(ereignis, erzwungenesVerb) {
   wecke(); // Ton darf der Browser erst nach einem Klick abspielen
@@ -250,7 +308,7 @@ function buehnenKlick(ereignis, erzwungenesVerb) {
   if (beschaeftigt || !endeKarte.hidden) return;
   const { x, y } = raumPunkt(ereignis);
   const finger = ereignis.pointerType === "touch";
-  const id = dingBei(x, y, s, finger && y < 124 ? 9 : 0);
+  const id = dingBei(x, y, finger && y < raum.boden.oben - 5 ? 9 : 0);
   const v = erzwungenesVerb ?? verb;
   // Er selbst zählt nur, wenn man nicht gerade etwas hinter ihm benutzen will
   if (trifftHeld(x, y) && !(id === "tuer" && s.tuerOffen)) {
@@ -260,7 +318,7 @@ function buehnenKlick(ereignis, erzwungenesVerb) {
       return eigenerSpruch(SELBST);
     }
   }
-  if (!id || (DINGE[id].amBoden && v === "gehe")) {
+  if (!id || (raum.dinge[id].amBoden && v === "gehe")) {
     unterMaus = "";
     zeigeSatz();
     geheZu(x, y);
@@ -295,7 +353,7 @@ async function stolpere() {
 }
 
 function pruefeHuegel(vorherX) {
-  if (s.teppichOffen || s.messerGenommen) return;
+  if (raum !== ZIMMER || s.teppichOffen || s.messerGenommen) return;
   const drueber = (vorherX - HUEGEL.x) * (held.x - HUEGEL.x) <= 0 && vorherX !== held.x;
   if (drueber && Math.abs(held.y - HUEGEL.y) < 17) stolpere();
 }
@@ -303,7 +361,7 @@ function pruefeHuegel(vorherX) {
 function bewege(dt) {
   if (!ziel || held.haelt) return;
   const dx = ziel.x - held.x, dy = ziel.y - held.y;
-  const weg = Math.hypot(dx, dy), schritt = TEMPO * dt;
+  const weg = Math.hypot(dx, dy), schritt = raum.tempo * dt;
   if (weg <= schritt) {
     held.x = ziel.x;
     held.y = ziel.y;
@@ -322,7 +380,7 @@ function bewege(dt) {
 }
 
 function kameraZiel() {
-  return klemme(held.x - sichtBreite / 2, 0, RAUM_BREITE - sichtBreite);
+  return klemme(held.x - sichtBreite / 2, 0, raum.breite - sichtBreite);
 }
 
 function stelleSpracheAuf() {
@@ -357,7 +415,7 @@ function handyBild(t, dauer) {
 // Ohne Licht ist auch die Figur nur ein Schatten
 const dunkleBilder = new WeakMap();
 function beleuchtet(bild) {
-  if (!s.lichtAus) return bild;
+  if (!istFinster()) return bild;
   if (!dunkleBilder.has(bild)) {
     const dunkel = document.createElement("canvas");
     dunkel.width = bild.width;
@@ -377,6 +435,17 @@ const LIEGT = { x: 302, y: 67 };
 
 let vorher = 0;
 function bildSchritt(zeit) {
+  zeichneBild(zeit);
+  if (blende > 0) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = `rgba(14, 10, 28, ${blende})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  stelleSpracheAuf();
+  requestAnimationFrame(bildSchritt);
+}
+
+function zeichneBild(zeit) {
   const dt = Math.min(0.05, (zeit - vorher) / 1000);
   vorher = zeit;
   // Solange etwas passiert, beginnt die Wartezeit immer wieder von vorne
@@ -387,7 +456,7 @@ function bildSchritt(zeit) {
   kameraX += (kameraZiel() - kameraX) * Math.min(1, dt * 5);
 
   ctx.setTransform(1, 0, 0, 1, -Math.round(kameraX), 0);
-  zeichneRaum(ctx, s, zeit);
+  raum.zeichne(ctx, s, zeit);
   const fx = Math.round(held.x), fy = Math.round(held.y);
   if (held.liegt) {
     const wackeln = held.zappelt ? Math.round(Math.sin(zeit / 45)) : 0;
@@ -396,10 +465,9 @@ function bildSchritt(zeit) {
       blinzelt: !held.zappelt,
       spricht: held.spricht && Math.floor(zeit / 130) % 2 === 0,
     })), LIEGT.x + wackeln, LIEGT.y + (held.zappelt ? Math.floor(zeit / 110) % 2 : 0));
-    stelleSpracheAuf();
-    requestAnimationFrame(bildSchritt);
     return;
   }
+  if (held.versteckt) return;
   ctx.fillStyle = "rgba(30, 16, 24, 0.35)";
   ctx.fillRect(fx - 13, fy, 27, 2);
   ctx.fillRect(fx - 9, fy + 2, 19, 1);
@@ -427,16 +495,14 @@ function bildSchritt(zeit) {
   } else {
     ctx.drawImage(figur, fx - FUSS_X, fy - FUSS_Y);
   }
-  stelleSpracheAuf();
-  requestAnimationFrame(bildSchritt);
 }
 
 function passeGroesseAn() {
   // Die Bühne ist am Handy hochkant schmaler (siehe minigame.css): dann zeigen wir
   // einen kleineren Ausschnitt, dafür größer, und die Kamera läuft mit
-  sichtBreite = Math.min(RAUM_BREITE, Math.round((RAUM_HOEHE * buehne.clientWidth) / buehne.clientHeight));
+  sichtBreite = Math.min(raum.breite, Math.round((raum.hoehe * buehne.clientWidth) / buehne.clientHeight));
   canvas.width = sichtBreite;
-  canvas.height = RAUM_HOEHE;
+  canvas.height = raum.hoehe;
   kameraX = kameraZiel();
 }
 
@@ -445,7 +511,9 @@ function passeGroesseAn() {
 async function neustart() {
   const meineRunde = ++runde;
   s = neuerZustand();
-  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null };
+  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, versteckt: false };
+  blende = 0;
+  betritt("zimmer");
   musik(false);
   letzteAktion = performance.now();
   inventar = [];
@@ -481,12 +549,13 @@ canvas.addEventListener("contextmenu", (e) => {
 canvas.addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch" || beschaeftigt || ziel) return;
   const { x, y } = raumPunkt(e);
-  const id = dingBei(x, y, s);
-  unterMaus = id && !(DINGE[id].amBoden && verb === "gehe") ? nameVon(id) : "";
+  const id = dingBei(x, y);
+  unterMaus = id && !(raum.dinge[id].amBoden && verb === "gehe") ? nameVon(id) : "";
   zeigeSatz();
 });
 sprache.addEventListener("click", () => gespraech?.ende());
 $("mg-neustart").addEventListener("click", neustart);
+$("mg-weiter").addEventListener("click", weiterspielen);
 new ResizeObserver(passeGroesseAn).observe(buehne);
 
 neustart();

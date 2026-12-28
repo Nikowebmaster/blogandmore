@@ -49,7 +49,8 @@ export function standardSpruch(verb) {
 /*
  * Für jedes Ding: Verb → Text, Liste von Texten oder Funktion.
  * Funktionen bekommen das Spiel "g" mit: g.s (Zustand), g.sag(), g.greif(),
- * g.gib(), g.musik(), g.fernsehen(), g.tippen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) und g.ende().
+ * g.gib(), g.musik(), g.fernsehen(), g.tippen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) g.wechsle() (Raum),
+ * g.blinken(), g.losfahren() (Tesla) und g.ende().
  */
 const lade = async (g, auf) => {
   if (g.s.ladeOffen === auf) return g.sag(auf ? "Die ist schon offen." : "Die ist schon zu.");
@@ -146,6 +147,41 @@ const hinlegen = async (g) => {
   await g.sag("Da kann ja kein Mensch schlafen.");
 };
 
+/* ---------- Straße ---------- */
+
+const heim = async (g) => {
+  await g.wechsle("zimmer", 40, 131, "vorne");
+};
+
+const teslaAuf = async (g) => {
+  if (g.s.teslaOffen) return g.sag("Er ist schon offen. Einsteigen, bitte!");
+  await g.greif();
+  g.s.teslaOffen = true;
+  await g.blinken();
+  await g.pose("Klick, offen. Kein Schlüssel, nur ein Handy. Zukunft!");
+};
+
+const einsteigen = async (g) => {
+  if (!g.s.teslaOffen) return g.sag("Zugesperrt. Der Schlüssel dafür ist mein Handy.");
+  await g.sag("Mir knurrt der Magen. Und bei Margit wartet ein Mixer.");
+  return g.losfahren();
+};
+
+const ventilDrehen = async (g) => {
+  await g.greif();
+  g.s.ventilOffen = !g.s.ventilOffen;
+  if (g.s.ventilOffen) {
+    await g.sag("Links herum, rechts herum ...");
+    await g.sag("Ups. Marco, dein Rasen ist jetzt gegossen!");
+  } else await g.sag("Zu. Ich war gar nicht da.");
+};
+
+const laeuten = async (g) => {
+  await g.greif();
+  await g.sag("Ding dong!");
+  await g.sag("Marco? ... Keiner da. Der dreht sicher irgendwo an einem Ventil.");
+};
+
 const autsch = async (g) => {
   await g.greif();
   await g.sag("AU!");
@@ -163,7 +199,11 @@ const hinaus = async (g) => {
   if (!g.s.tuerOffen) return;
   if (!g.s.rucksack) return g.sag("Halt, mein Rucksack! Ohne den geh ich nirgends hin.");
   if (!g.hat("handy")) return g.sag("Halt, mein Handy! Ohne das geh ich nirgends hin.");
-  return g.ende();
+  const erstesMal = !g.s.warDraussen;
+  await g.wechsle("strasse", 105, 200, "vorne");
+  g.s.warDraussen = true;
+  if (g.s.kleidung === "bade") return g.sag("Brr! In Schlapfen auf die Straße. Auch schon egal.");
+  if (erstesMal) await g.sag("Frische Luft! Und da steht er ja, mein Tesla.");
 };
 
 export const REAKTIONEN = {
@@ -173,6 +213,47 @@ export const REAKTIONEN = {
     oeffne: tuerAuf, druecke: tuerAuf, ziehe: tuerAuf, benutze: tuerAuf,
     schliesse: (g) => g.sag(g.s.tuerOffen ? "Jetzt, wo sie endlich offen ist? Sicher nicht." : "Zu ist sie schon. Das ist ja das Problem."),
     rede: "Sesam, öffne dich! ... War einen Versuch wert.",
+  },
+  haustuer: {
+    gehe: heim, oeffne: heim, benutze: heim, druecke: heim, ziehe: heim,
+    schau: "Meine Haustür. Oben brennt noch Licht, typisch.",
+  },
+  hausnummer: { schau: "Nummer 5. Da wohn ich. Leicht zu merken.", nimm: "Dann findet mich ja keiner mehr." },
+  zimmerfenster: { schau: (g) => g.sag(g.s.musikAn ? "Mein Zimmer. Die Technics hört man bis auf die Straße." : g.s.lichtAus ? "Mein Zimmer. Finster, aber der Kaktus hält die Stellung." : "Mein Zimmer. Der Kaktus hält die Stellung.") },
+  haus: { schau: "Mein Haus. Ziegeldach, dicke Mauern, dünne Nachbarwände." },
+  tesla: {
+    schau: ["Mein Model 3. Schwarz, mit Felgen in Anthrazit.", "Leise wie eine Katze. Nur schneller."],
+    oeffne: einsteigen, benutze: einsteigen, ziehe: einsteigen,
+    druecke: "Nicht auf den Lack greifen! Das gibt Fingerabdrücke.",
+    rede: "Na, voll geladen?",
+    nimm: "Einstecken geht nur beim Laden.",
+  },
+  brauerei: { schau: ["Die Brauerei. Wenn der Wind passt, riecht man das Malz bis ins Schlafzimmer.", "Der Wind passt oft."], gehe: "Zu Fuß übers Feld? Ich hab einen Tesla." },
+  flughafenFern: { schau: "Ganz hinten, der Flughafen. Von oben im Zimmer sieht man ihn besser." },
+  felder: { schau: "Felder, so weit das Auge reicht. Also bis zur Brauerei.", nimm: "Ein Feld passt in keinen Rucksack." },
+  ventile: {
+    schau: ["Ventile, Drehräder, Rohre. Andere haben Gartenzwerge.", "Marco sagt, das kann man alles noch brauchen."],
+    nimm: "Viel zu schwer. Und Marco hat sie sicher gezählt.",
+    benutze: "Die hängen nirgends dran. Das große da hinten schon eher.",
+    ziehe: "Rührt sich keinen Millimeter.", druecke: "Rührt sich keinen Millimeter.",
+  },
+  grossesVentil: {
+    schau: (g) => g.sag(g.s.ventilOffen ? "Da kommt ordentlich Druck heraus." : "Das größte Drehrad von allen. Es schreit förmlich danach."),
+    benutze: ventilDrehen, druecke: ventilDrehen, ziehe: ventilDrehen, oeffne: ventilDrehen, schliesse: ventilDrehen,
+    nimm: "Das ist einbetoniert.",
+  },
+  klingel: { schau: "MARCO steht drauf. In Messing, wie es sich gehört.", benutze: laeuten, druecke: laeuten, nimm: "Das Schild bleibt bei Marco." },
+  marcoTuer: {
+    schau: "Marcos Haustür. Daneben ist die Klingel.",
+    oeffne: "Zugesperrt. Ich könnte läuten.", benutze: "Zugesperrt. Ich könnte läuten.", druecke: "Zugesperrt. Ich könnte läuten.",
+    rede: "Marco? Bist du da?",
+  },
+  marcoHaus: { schau: "Hier wohnt Marco. Man erkennt es am Garten." },
+  audi: {
+    schau: ["Marcos Audi RS4 Avant, Baujahr 2015. In Grau.", "Ein Kombi, der klingt wie ein Gewitter."],
+    oeffne: "Abgesperrt. Marco kennt mich zu gut.", benutze: "Abgesperrt. Marco kennt mich zu gut.",
+    nimm: "Schön wär's.", druecke: "Wenn da die Alarmanlage losgeht, hört man das bis zur Brauerei.",
+    rede: "Brumm? ... Er schläft.",
   },
   poster: {
     schau: ["Knight Rider! Der Held meiner Kindheit.", "Und das Auto war immer gescheiter als alle anderen."],
@@ -218,7 +299,7 @@ export const REAKTIONEN = {
   fenster: {
     schau: ["Der Steffl, das Riesenrad und ein Himmel wie Marillenmarmelade.", "Und unten vor der Tür steht der schwarze Tesla."],
     oeffne: "Dann ist die ganze Wärme draußen.",
-    benutze: "Dritter Stock. Ich nehm lieber die Tür.",
+    benutze: "Erster Stock. Ich nehm lieber die Tür.",
   },
   heizung: { schau: "Heizt. Meistens dann, wenn man sie nicht braucht.", druecke: "Warm. Sehr warm.", nimm: "Die ist angeschraubt. Und heiß." },
   rucksack: { schau: "Mein treuer Rucksack. War schon überall dabei.", nimm: rucksackNehmen, benutze: rucksackNehmen, ziehe: rucksackNehmen, oeffne: "Alles drin. Ich muss ihn nur noch mitnehmen." },
@@ -336,11 +417,16 @@ export const KOMBINATIONEN = {
   },
 };
 KOMBINATIONEN.geld = {
+  tesla: "Der ist schon bezahlt.",
+  audi: "Der kostet ein bisserl mehr.",
   tuer: "Bestechen lässt sie sich nicht.",
   buch: "Da war es lang genug drin.",
   computer: "Online-Banking hab ich mir anders vorgestellt.",
 };
 KOMBINATIONEN.messer = {
+  tesla: "Sicher nicht. Der Lack!",
+  audi: "Lieber nicht. Marco versteht viel Spaß, aber den nicht.",
+  grossesVentil: "Da braucht man kein Messer, da braucht man Oberarme.",
   tuer: "Mit dem Buttermesser? Das klappt nur im Film.",
   kaktus: "Zu kurz. Da hab ich sofort wieder Stacheln im Finger.",
   schluessel: "Zu kurz. Da hab ich sofort wieder Stacheln im Finger.",
@@ -349,7 +435,12 @@ KOMBINATIONEN.messer = {
   bett: "Brösel hätten wir ja. Fehlt nur noch die Butter.",
 };
 KOMBINATIONEN.handy = {
+  tesla: teslaAuf,
+  audi: "Falsches Auto. Der will noch einen echten Schlüssel.",
+  haustuer: "Die geht ganz altmodisch mit der Klinke auf.",
   tuer: "Das Handy kann viel. Diese Tür aufsperren kann es nicht.",
   computer: "Die zwei reden schon lange nicht mehr miteinander.",
 };
+KOMBINATIONEN.zange.grossesVentil = "Grillzange gegen Ventil. Eins zu null fürs Ventil.";
+KOMBINATIONEN.schluessel.marcoTuer = "Mein Schlüssel passt nur bei Nummer 5.";
 KOMBINATIONEN.zange.schluessel = KOMBINATIONEN.zange.kaktus;

@@ -74,14 +74,15 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 14px;
-  padding: 16px;
+  gap: 10px;
+  padding: 12px;
   text-align: center;
   background: rgb(14 10 28 / 88%);
 }
 .mg-ende p { margin: 0; max-width: 34em; }
 .mg-ende .mg-ende-titel { font-size: 20px; color: var(--aktiv); }
 .mg-ende button { min-height: 44px; padding: 0 16px; background: var(--verb); color: var(--pult); }
+.mg-ende #mg-neustart { background: none; color: var(--verb); }
 
 .mg-pult {
   display: grid;
