@@ -252,6 +252,6 @@ export const KEBAB = {
     duenn: { x: GAESTE.duenn.x, y: GAESTE.duenn.y - 80 }, dick: { x: GAESTE.dick.x, y: GAESTE.dick.y - 80 },
   },
   geplauder: STAMMGAESTE,
-  vorbei: { x: X6_X + 98, text: BEIM_X6 },
+  vorbei: [{ x: X6_X + 98, tu: BEIM_X6 }],
   beschreibung: "Straßenecke am Abend: kleiner Kebabstand mit zwei Fenstern, Kebabmann, Dönerspieß und Getränkekühlschrank, daneben ein tiefergelegter schwarzer BMW X6 und der Tesla auf dem Parkplatz",
 };

@@ -83,6 +83,9 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
 .mg-ende .mg-ende-titel { font-size: 20px; color: var(--aktiv); }
 .mg-ende button { min-height: 44px; padding: 0 16px; background: var(--verb); color: var(--pult); }
 .mg-fahrt div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mg-pc input { width: 100%; min-height: 44px; padding: 0 10px; font: inherit; font-size: 16px; text-align: center; color: var(--verb); background: #05100a; border: 2px solid var(--verb); border-radius: 0; }
+.mg-pc input:focus { outline: 2px solid var(--aktiv); }
+.mg-reiseknopf { position: absolute; top: 6px; right: 6px; min-height: 44px; padding: 0 10px; font-size: 10px; background: rgb(14 10 28 / 78%); color: var(--aktiv); }
 .mg-gemurmel { color: #bfe3ff; max-width: min(80%, 340px); pointer-events: none; }
 .mg-andere { color: #ffe08a; }
 .mg-ende .mg-leise { background: none; color: var(--verb); }
@@ -97,7 +100,11 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
 .mg-satz { grid-area: satz; margin: 0; min-height: 1.6em; text-align: center; font-size: 13px; }
 .mg-verben { grid-area: verben; display: grid; grid-template-columns: repeat(3, 1fr); }
 .mg-verben button { min-height: 44px; padding: 0 4px; text-align: left; color: var(--verb); }
-.mg-inventar { grid-area: inventar; display: grid; grid-template-columns: 1fr 1fr; align-content: start; min-height: 132px; }
+.mg-inventar { grid-area: inventar; display: grid; grid-template-columns: 1fr 1fr; align-content: start; min-height: 132px; max-height: 132px; overflow-y: auto; scrollbar-width: none; }
+.mg-inventar.mg-voll { padding-right: 48px; }
+.mg-pfeile { grid-area: inventar; justify-self: end; align-self: start; display: grid; }
+.mg-pfeile button { width: 44px; height: 66px; padding: 0; font-size: 18px; color: var(--tasche); }
+.mg-pfeile button:disabled { opacity: 0.3; cursor: default; }
 .mg-inventar button { min-height: 44px; padding: 0 4px; text-align: left; color: var(--tasche); }
 .mg-inventar p { margin: 0; padding: 12px 4px; color: #8f86ad; }
 .mg-pult button[aria-pressed="true"] { color: var(--aktiv); }
@@ -125,5 +132,6 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
   .mg-sprache { font-size: 10px; }
   .mg-pult { grid-template: "satz" auto "verben" auto "inventar" auto / 1fr; padding: 6px 8px; font-size: 9px; }
   .mg-satz { font-size: 9px; }
-  .mg-inventar { display: flex; flex-flow: row wrap; min-height: 44px; }
+  .mg-inventar { display: flex; flex-flow: row wrap; min-height: 44px; max-height: 88px; }
+  .mg-pfeile button { height: 44px; }
 }

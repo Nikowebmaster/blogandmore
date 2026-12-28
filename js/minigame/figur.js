@@ -289,6 +289,17 @@ function armSeite(p, sx, sy, winkel, beuge, vorne, mitUhr) {
   }
 }
 
+// Arschbombe: Knie an die Brust, Arme fest um die Schienbeine
+function zeichneHocke(p, { uhrNah }) {
+  const x = FUSS_X - 5, hy = FUSS_Y - 28, oben = hy - 21;
+  p.rect(HAUT_DUNKEL, x - 3, oben - 2, 7, 4);
+  beinSeite(p, x + 1, hy, 2.15, 2.0, false);
+  rumpfSeite(p, x, oben + 1);
+  beinSeite(p, x, hy + 1, 2.05, 2.05, true);
+  armSeite(p, x, oben + 5, 0.75, 0.75, true, uhrNah);
+  kopf(p, KOPF_SEITE, x - 7, oben - 23, true, true, "seite");
+}
+
 function zeichneSeite(p, { gehbild, spricht, blinzelt, greift, rucksack, uhrNah, fleck }) {
   const geht = gehbild !== null;
   const phase = geht ? (gehbild / GEHBILDER) * Math.PI * 2 : 0;
@@ -362,7 +373,62 @@ function poseArm(p, x, oben, seite, bild) {
 // Hosentasche, handy0/1: Handy vor der Brust, der Daumen tippt
 function zeitvertreibArm(p, x, oben, was) {
   const sx = x + 10, sy = oben + 5;
-  if (was.startsWith("essen")) { // Kebab zum Mund führen und abbeißen
+  if (was.startsWith("pommes")) { // eine Hand hält die Tasse, die andere holt Pommes heraus
+    const mund = was[6] === "0", voll = 5 - Number(was[7]);
+    p.linie(kleid.arm, x - 10, sy, x - 13, oben + 14, 5);
+    p.linie(kleid.armDunkel, x - 13, oben + 14, x - 6, oben + 16, 4);
+    kurzarm(p, x - 10, sy, x - 13, oben + 14);
+    p.rect("#2a1610", x - 6, oben + 7, 13, 10);
+    for (let i = 0; i < voll; i++) p.rect(i % 2 ? "#ffd84a" : "#f2a92e", x - 4 + i * 2, oben + 5 + (i % 2) * 2, 2, 6);
+    p.rect("#e8402c", x - 5, oben + 9, 11, 7);
+    p.rect("#fff8ea", x - 5, oben + 12, 11, 2);
+    p.rect(HAUT, x - 8, oben + 14, 5, 4);
+    const hx = mund ? x + 3 : x + 5, hy = mund ? oben - 4 : oben + 5;
+    p.linie(kleid.arm, sx, sy, x + 15, oben + 10, 5);
+    p.linie(kleid.armDunkel, x + 15, oben + 10, hx + 4, hy + 1, 4);
+    kurzarm(p, sx, sy, x + 15, oben + 10);
+    uhr(p, hx + 5, hy + 1);
+    p.rect("#ffd84a", hx - 3, hy - 1, 5, 2);
+    p.rect(HAUT, hx + 1, hy - 1, 5, 4);
+  } else if (was.startsWith("curl")) { // beide Unterarme schwenken mit den Hanteln nach oben
+    const [dx, dy] = [[1, 9], [5, 5], [5, -2], [1, -7]][Number(was[4])];
+    for (const seite of [-1, 1]) {
+      const ex = x + seite * 12, ey = oben + 13, hx = ex + seite * dx, hy = ey + dy;
+      p.linie(kleid.armDunkel, ex, ey, hx, hy, 4);
+      p.linie(kleid.arm, x + seite * 10, sy, ex, ey, 5);
+      kurzarm(p, x + seite * 10, sy, ex, ey);
+      if (seite > 0) uhr(p, (ex + hx) / 2 - 1, (ey + hy) / 2 - 1);
+      p.rect("#9aa0ae", hx - 5, hy, 11, 2); // Hantel
+      for (const gx of [-7, 4]) p.rect("#d0506a", hx + gx, hy - 3, 4, 8), p.rect("#f08aa0", hx + gx, hy - 3, 4, 1);
+      p.rect(HAUT, hx - 2, hy - 1, 5, 4);
+    }
+  } else if (was === "muskel") { // angewinkelter Arm, die Venen treten hervor
+    const ex = x + 18, ey = oben + 6;
+    p.linie(kleid.arm, sx, sy, ex, ey, 6);
+    p.rect(kleid.arm, x + 12, oben + 1, 5, 3); // Bizeps
+    p.linie(kleid.arm, ex, ey, x + 17, oben - 6, 5);
+    kurzarm(p, sx, sy, ex, ey);
+    uhr(p, x + 15, oben - 6);
+    p.rect(HAUT, x + 14, oben - 12, 6, 6);
+    p.rect(HAUT_DUNKEL, x + 14, oben - 9, 3, 1);
+    if (kleid.arm === HAUT) {
+      const vene = "#7d84b4";
+      p.linie(vene, x + 19, oben + 6, x + 18, oben - 1);
+      p.rect(vene, x + 17, oben + 1, 1, 2);
+      p.linie(vene, x + 14, oben + 3, x + 17, oben + 5);
+    }
+  } else if (was.startsWith("shake")) { // Glas an den Mund, der Shake wird weniger
+    const gy = was[5] === "1" ? oben + 6 : oben - 6, voll = 9 - Number(was[6]) * 3;
+    p.linie(kleid.arm, sx, sy, x + 15, oben + 9, 5);
+    p.linie(kleid.armDunkel, x + 15, oben + 9, x + 7, gy + 5, 4);
+    kurzarm(p, sx, sy, x + 15, oben + 9);
+    uhr(p, x + 9, gy + 3);
+    p.rect("#1b1524", x - 3, gy - 2, 9, 14);
+    p.rect("#d8ecf4", x - 2, gy - 1, 7, 12);
+    if (voll > 0) p.rect("#f4d59a", x - 2, gy + 11 - voll, 7, voll), p.rect("#fff2d0", x - 2, gy + 11 - voll, 7, 1);
+    p.rect("#ffffff", x - 2, gy - 1, 1, 11);
+    p.rect(HAUT, x + 3, gy + 3, 5, 5);
+  } else if (was.startsWith("essen")) { // Kebab zum Mund führen und abbeißen
     const d = was[5] === "1" ? 8 : 0, bissen = Number(was[6]); // d: abgesetzt zum Kauen
     const b = 13 - bissen * 2, links = x - 6 + bissen, h = 6 - bissen; // wird mit jedem Bissen kleiner
     p.linie(kleid.arm, sx, sy, x + 15, oben + 9, 5);
@@ -447,7 +513,7 @@ function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose,
   if (pose === null) {
     for (const seite of [-1, 1]) {
       const ax = seite < 0 ? x - 13 : x + 8;
-      if (zeitvertreib && seite > 0) continue;
+      if (zeitvertreib && (seite > 0 || /^(pommes|curl)/.test(zeitvertreib))) continue;
       if (greift && seite > 0) {
         p.linie(kleid.arm, x + 10, oben + 5, x + 14, oben - 3, 5);
         kurzarm(p, x + 10, oben + 5, x + 14, oben - 3);
@@ -530,8 +596,8 @@ export function liegendBild(zustand) {
 
 /** Liefert das Figurenbild. blick: "links" | "rechts" | "vorne" | "hinten", gehbild: 0–7 oder null, pose: 0/1 oder null */
 export function figurBild(zustand) {
-  const z = { blick: "vorne", gehbild: null, spricht: false, blinzelt: false, greift: false, rucksack: false, pose: null, zeitvertreib: null, kleidung: "alltag", uhrNah: false, fleck: 0, ...zustand };
-  const schluessel = JSON.stringify([z.blick, z.gehbild, z.spricht, z.blinzelt, z.greift, z.rucksack, z.pose, z.zeitvertreib, z.kleidung, z.uhrNah, z.fleck]);
+  const z = { blick: "vorne", gehbild: null, spricht: false, blinzelt: false, greift: false, rucksack: false, pose: null, zeitvertreib: null, kleidung: "alltag", uhrNah: false, fleck: 0, hocke: false, ...zustand };
+  const schluessel = JSON.stringify([z.blick, z.gehbild, z.spricht, z.blinzelt, z.greift, z.rucksack, z.pose, z.zeitvertreib, z.kleidung, z.uhrNah, z.fleck, z.hocke]);
   if (fertig.has(schluessel)) return fertig.get(schluessel);
 
   const canvas = leinwand(FIGUR_BREITE, FIGUR_HOEHE);
@@ -548,7 +614,8 @@ export function figurBild(zustand) {
   }
   const p = stift(ctx);
   kleid = KLEIDUNG[z.kleidung];
-  if (z.blick === "rechts") zeichneSeite(p, z);
+  if (z.hocke) zeichneHocke(p, z);
+  else if (z.blick === "rechts") zeichneSeite(p, z);
   else zeichneStehend(p, z, z.blick === "hinten");
   umrande(ctx);
   fertig.set(schluessel, canvas);

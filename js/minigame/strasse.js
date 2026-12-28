@@ -13,7 +13,8 @@ const DINGE = {
   haustuer: { name: "Haustür", flaeche: [82, 98, 46, 86], ziel: [105, 196], blick: "hinten" },
   hausnummer: { name: "Hausnummer", flaeche: [134, 104, 20, 22], ziel: [130, 196], blick: "hinten" },
   tesla: { name: "Tesla", flaeche: [TESLA_X + 18, 130, 174, 58], ziel: [276, 202], blick: "hinten" },
-  wegweiser: { name: "Wegweiser", flaeche: [366, 96, 62, 26], ziel: [384, 198], blick: "hinten" },
+  wegweiser: { name: "Wegweiser", flaeche: [386, 96, 62, 26], ziel: [404, 198], blick: "hinten" },
+  ortsschild: { name: "Ortsschild", flaeche: [310, 52, 88, 34], ziel: [346, 200], blick: "hinten" },
   zimmerfenster: { name: "Mein Fenster", flaeche: [146, 44, 58, 48], ziel: [150, 202], blick: "hinten" },
   haus: { name: "Haus Nummer 5", flaeche: [30, 4, 278, 180], ziel: [150, 202], blick: "hinten" },
   brauerei: { name: "Brauerei", flaeche: [440, 42, 170, 80], ziel: [470, 198], blick: "hinten" },
@@ -213,12 +214,26 @@ function badebetrieb(p, zeit) {
 
 // Wegweiser gleich hinter dem Tesla, der Pfeil zeigt zum Nachbarhaus
 function wegweiser(p) {
-  p.rect("#5c606a", 372, 94, 3, 96);
-  p.rect("#a9adb4", 372, 94, 1, 96);
-  p.rect("#4a4d55", 370, 188, 7, 2);
-  p.vieleck("#17171f", [[366, 98], [418, 98], [429, 108.5], [418, 119], [366, 119]]);
-  p.vieleck("#f4f4f8", [[368, 100], [417, 100], [426, 108.5], [417, 117], [368, 117]]);
-  p.wort("MARCO", "#17171f", 371, 104, 2);
+  p.rect("#5c606a", 392, 94, 3, 96);
+  p.rect("#a9adb4", 392, 94, 1, 96);
+  p.rect("#4a4d55", 390, 188, 7, 2);
+  p.vieleck("#17171f", [[386, 98], [438, 98], [449, 108.5], [438, 119], [386, 119]]);
+  p.vieleck("#f4f4f8", [[388, 100], [437, 100], [446, 108.5], [437, 117], [388, 117]]);
+  p.wort("MARCO", "#17171f", 391, 104, 2);
+}
+
+// Österreichische Ortstafel: weiß, blauer Rand, schwarze Schrift, auf zwei Stehern
+function ortsschild(p) {
+  for (const x of [322, 383]) {
+    p.rect("#5c606a", x, 50, 3, 140);
+    p.rect("#a9adb4", x, 50, 1, 140);
+    p.rect("#4a4d55", x - 2, 188, 7, 2);
+  }
+  p.rect("#17171f", 309, 53, 90, 32);
+  p.rect("#f8f8fc", 310, 54, 88, 30);
+  p.rect("#1f4fa8", 311, 55, 86, 28);
+  p.rect("#f8f8fc", 314, 58, 80, 22);
+  p.wort("SCHWECHAT", "#17171f", 316, 64, 2);
 }
 
 function vorplatz(p) {
@@ -439,6 +454,7 @@ function standbild(s) {
   baum(p, 14, 182, 24);
   haus5(p, s);
   baum(p, 402, 180, 15);
+  ortsschild(p);
   wegweiser(p);
   marcosHaus(p);
   marcosGarten(p);

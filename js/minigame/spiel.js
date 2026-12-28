@@ -3,16 +3,40 @@ import { figurBild, liegendBild, FUSS_X, FUSS_Y, GEHBILDER } from "./figur.js";
 import { HUEGEL, ZIMMER } from "./raum.js";
 import { STRASSE, WURF } from "./strasse.js";
 import { KEBAB } from "./kebab.js";
+import { FREIBAD } from "./freibad.js";
+import { WOHNUNG } from "./margit.js";
 import { ANKUNFT } from "./autos.js";
-import { SCANNER_DAUER, schalteMusik, spieleKlack, spieleScanner, wecke } from "./musik.js";
-import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, SELBST_FLECK, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
+import { SCANNER_DAUER, schalteMusik, spieleKlack, spieleMixer, spielePlatsch, spieleScanner, wecke } from "./musik.js";
+import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, SELBST_FLECK, schnellreise, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("mg-bild"), buehne = $("mg-buehne"), sprache = $("mg-sprache");
 const satz = $("mg-satz"), verbFeld = $("mg-verben"), inventarFeld = $("mg-inventar"), endeKarte = $("mg-ende"), fahrtKarte = $("mg-fahrt"), gemurmel = $("mg-gemurmel");
+
+// PC-Passwort und Schnellreise liegen wie die Fahrtkarte über der Bühne
+buehne.insertAdjacentHTML("beforeend", `
+  <form class="mg-ende mg-pc" id="mg-pc" autocomplete="off" hidden>
+    <p class="mg-ende-titel">PASSWORT?</p>
+    <input id="mg-passwort" type="text" maxlength="20" aria-label="Passwort" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <button type="submit">Anmelden</button>
+    <button type="button" class="mg-leise">Abbrechen</button>
+  </form>
+  <div class="mg-ende mg-fahrt" id="mg-reise" role="group" aria-label="Schnellreise" hidden>
+    <p class="mg-ende-titel">Schnellreise</p>
+    <div>
+      <button type="button" data-ziel="zimmer">Mein Zimmer</button>
+      <button type="button" data-ziel="strasse">Straße</button>
+      <button type="button" data-ziel="margit">Margit</button>
+      <button type="button" data-ziel="freibad">Freibad</button>
+      <button type="button" data-ziel="kebab">Kebab</button>
+      <button type="button" class="mg-leise">Dableiben</button>
+    </div>
+  </div>
+  <button type="button" class="mg-reiseknopf" id="mg-reiseknopf" hidden>Schnellreise</button>`);
+const pcKarte = $("mg-pc"), reiseKarte = $("mg-reise"), reiseKnopf = $("mg-reiseknopf");
 const ctx = canvas.getContext("2d");
 
-const RAEUME = { zimmer: ZIMMER, strasse: STRASSE, kebab: KEBAB };
+const RAEUME = { zimmer: ZIMMER, strasse: STRASSE, kebab: KEBAB, freibad: FREIBAD, margit: WOHNUNG };
 const klemme = (wert, min, max) => Math.min(max, Math.max(min, wert));
 
 const neuerZustand = () => ({
@@ -25,7 +49,11 @@ const neuerZustand = () => ({
   ventilWarOffen: false, gelaeutet: false, steinchenGenommen: false, steinFliegtSeit: null,
   marcoDa: false, marcoWinkt: false, marcoGeweckt: false,
   bestellt: false, kebabGekauft: false, satt: false, fleckAuf: null,
-  vorbeiGesagt: false, murmelt: null, // Stammgast, der gerade nebenbei redet
+  vorbeiGesagt: [], murmelt: null, // Stammgast, der gerade nebenbei redet
+  platsch: null, arschbomben: 0, kassaAuf: false, kassaSeit: 0,
+  beiMargit: false, margitGang: null, margitWinkt: false, margitTrinktSeit: null, margitErklaert: false, margitKuehlAuf: false,
+  bananeGenommen: false, milchGenommen: false, pulverGenommen: false,
+  hantelnInDerHand: false, schnellreise: false, mixerGanz: false, imMixer: [], mixtSeit: null, shakeFertig: false, shakeGetrunken: false,
   redet: null, // Nebenfigur, die gerade spricht
 });
 
@@ -52,7 +80,33 @@ function zeigeVerben() {
   for (const knopf of verbFeld.children) knopf.setAttribute("aria-pressed", String(knopf.dataset.verb === verb));
 }
 
+// Mehr als drei Reihen: Pfeile zum Blättern, damit das Pult nicht wächst
+const pfeile = document.createElement("div");
+pfeile.className = "mg-pfeile";
+for (const [text, name, richtung] of [["▲", "Inventar zurückblättern", -1], ["▼", "Inventar weiterblättern", 1]]) {
+  const knopf = document.createElement("button");
+  knopf.type = "button";
+  knopf.textContent = text;
+  knopf.setAttribute("aria-label", name);
+  knopf.addEventListener("click", () => {
+    letzteAktion = performance.now();
+    inventarFeld.scrollTop += richtung * 88;
+  });
+  pfeile.append(knopf);
+}
+inventarFeld.after(pfeile);
+inventarFeld.addEventListener("scroll", zeigePfeile);
+
+function zeigePfeile() {
+  const rest = inventarFeld.scrollHeight - inventarFeld.clientHeight;
+  pfeile.hidden = rest < 8;
+  inventarFeld.classList.toggle("mg-voll", rest >= 8);
+  pfeile.firstChild.disabled = inventarFeld.scrollTop < 8;
+  pfeile.lastChild.disabled = inventarFeld.scrollTop > rest - 8;
+}
+
 function zeigeInventar() {
+  const stelle = inventarFeld.scrollTop;
   inventarFeld.replaceChildren();
   if (!inventar.length) {
     const leer = document.createElement("p");
@@ -67,6 +121,8 @@ function zeigeInventar() {
     knopf.addEventListener("click", () => inventarKlick(id));
     inventarFeld.append(knopf);
   }
+  inventarFeld.scrollTop = stelle;
+  zeigePfeile();
 }
 
 function waehleVerb(id) {
@@ -142,7 +198,7 @@ let murmelStart = null, murmelZeile = 0;
 
 function betritt(name) {
   raum = RAEUME[name];
-  s.vorbeiGesagt = false;
+  s.vorbeiGesagt = [];
   murmelStart = null;
   canvas.setAttribute("aria-label", raum.beschreibung);
   schalteMusik(s.musikAn && raum === ZIMMER); // draußen hört man die Anlage nicht
@@ -165,15 +221,34 @@ async function blinken() {
 
 // Fragt im Tesla nach dem Ziel; null = doch nicht wegfahren
 function waehleFahrziel() {
-  fahrtKarte.hidden = false;
-  fahrtKarte.querySelector("button").focus({ preventScroll: true });
+  fahrtKarte.querySelector(".mg-leise").textContent = raum.ohneAuto ? "Noch dableiben" : "Aussteigen";
+  return waehleAuf(fahrtKarte);
+}
+const waehleReiseziel = () => waehleAuf(reiseKarte);
+
+function waehleAuf(karte) {
+  karte.hidden = false;
+  karte.querySelector("button").focus({ preventScroll: true });
   return new Promise((weiter) => {
-    fahrtKarte.onclick = (e) => {
+    karte.onclick = (e) => {
       const knopf = e.target.closest("button");
       if (!knopf) return;
-      fahrtKarte.hidden = true;
+      karte.hidden = true;
       weiter(knopf.dataset.ziel || null);
     };
+  });
+}
+
+// Passworteingabe am PC; null = abgebrochen
+function passwort() {
+  const feld = $("mg-passwort");
+  feld.value = "";
+  pcKarte.hidden = false;
+  feld.focus({ preventScroll: true });
+  return new Promise((weiter) => {
+    const fertig = (wert) => { pcKarte.hidden = true; feld.blur(); weiter(wert); };
+    pcKarte.onsubmit = (e) => { e.preventDefault(); fertig(feld.value); };
+    pcKarte.querySelector(".mg-leise").onclick = () => fertig(null);
   });
 }
 
@@ -185,14 +260,16 @@ async function losfahren() {
 }
 
 async function fahre(name, x, y) {
-  await losfahren();
+  const mitAuto = !RAEUME[name].ohneAuto; // sonst parkt er draußen und steht gleich in der Wohnung
+  if (!raum.ohneAuto) await losfahren();
   await blendeZu(1);
   Object.assign(held, { x, y, blick: "vorne", strecke: 0 });
   s.teslaFaehrtSeit = null;
-  s.teslaKommtSeit = performance.now();
+  s.teslaKommtSeit = mitAuto ? performance.now() : null;
+  held.versteckt = mitAuto;
   betritt(name);
   await blendeZu(0);
-  await warte(ANKUNFT);
+  if (mitAuto) await warte(ANKUNFT);
   s.teslaKommtSeit = null;
   held.versteckt = false;
 }
@@ -208,11 +285,38 @@ async function werfen() {
 // Vier Bissen, der Kebab wird kleiner und die Sauce tropft aufs Gewand
 const ESSZEIT = 5600;
 const bissen = (zeit) => Math.min(3, Math.floor(((zeit - held.isstSeit) / ESSZEIT) * 4));
-async function essen() {
+async function essen(was = "essen") {
+  held.isst = was;
   held.isstSeit = performance.now();
   await kurzePause(ESSZEIT);
   held.isstSeit = null;
-  s.fleckAuf = s.kleidung; // der Fleck bleibt auf diesem Gewand
+  if (was === "essen") s.fleckAuf = s.kleidung; // der Fleck bleibt auf diesem Gewand
+}
+
+// Hanteln heben: je Curl hinauf, halten, hinunter
+const CURLZEIT = 1100, CURLBILDER = [0, 1, 2, 3, 3, 3, 2, 1, 0, 0];
+async function curls(anzahl) {
+  held.blick = "vorne";
+  held.curlSeit = performance.now();
+  await warte(CURLZEIT * anzahl);
+  held.curlSeit = null;
+  held.blick = "rechts"; // zurück zum Ablageplatz
+}
+const curlBild = (t) => `curl${CURLBILDER[Math.floor(((t % CURLZEIT) / CURLZEIT) * CURLBILDER.length)]}`;
+
+async function muskel(text) {
+  held.blick = "vorne";
+  held.muskel = true;
+  await sag(text);
+  held.muskel = false;
+}
+
+const MIXZEIT = 2800;
+async function mixen() {
+  s.mixtSeit = performance.now();
+  spieleMixer(MIXZEIT / 1000);
+  await warte(MIXZEIT);
+  s.mixtSeit = null;
 }
 
 // Ein paar Sekunden aufs Handy schauen, per Klick überspringbar
@@ -254,6 +358,40 @@ async function zappeln(text) {
 function gib(id) {
   if (!inventar.includes(id)) inventar.push(id);
   zeigeInventar();
+  inventarFeld.scrollTop = inventarFeld.scrollHeight; // das Neue ist gleich zu sehen
+}
+
+// Führt ihn abseits des Bodens einen Weg entlang (Leiter, Brett, Rutsche, Sprung)
+async function bahn(name) {
+  const meineRunde = runde;
+  held.luft = true;
+  for (const punkt of raum.wege[name]) {
+    const { x, y, ms, blick, drehung = 0, bogen = 0, hocke = false } = punkt;
+    const von = { x: held.x, y: held.y, drehung: held.drehung }, seit = performance.now();
+    held.blick = blick;
+    held.hocke = hocke;
+    for (let t = 0; t < 1;) {
+      await new Promise(requestAnimationFrame);
+      if (meineRunde !== runde) return;
+      t = Math.min(1, (performance.now() - seit) / ms);
+      const vorherX = held.x, vorherY = held.y;
+      held.x = von.x + (x - von.x) * t;
+      held.y = von.y + (y - von.y) * t - bogen * 4 * t * (1 - t);
+      held.drehung = von.drehung + (drehung - von.drehung) * t;
+      held.strecke += Math.hypot(held.x - vorherX, held.y - vorherY);
+    }
+  }
+}
+
+// Eintauchen, kurz weg sein und am Beckenrand wieder herauskommen
+async function eintauchen(gross, x, y) {
+  s.platsch = { seit: performance.now(), x: held.x, y: held.y - 22, gross };
+  spielePlatsch(gross);
+  held.versteckt = true;
+  await warte(1500);
+  s.platsch = null;
+  if (s.fleckAuf === "bade") s.fleckAuf = null; // die Sauce ist abgewaschen
+  Object.assign(held, { x, y, blick: "vorne", drehung: 0, hocke: false, strecke: 0, luft: false, versteckt: false });
 }
 
 function verbrauche(id) {
@@ -274,7 +412,7 @@ function weiterspielen() {
   held.blick = "vorne";
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, waehleReiseziel, passwort, losfahren, fahre, werfen, essen, mixen, curls, muskel, klack: spieleKlack, bahn, eintauchen, geh: geheZu, warte, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -298,7 +436,7 @@ async function spieleAb(reaktion, ersatzVerb) {
 async function handle(dingId, verbId, mitDing) {
   const meineRunde = runde;
   const ding = raum.dinge[dingId];
-  if (!(await geheZu(...ding.ziel)) || meineRunde !== runde) return;
+  if (!(await geheZu(...(typeof ding.ziel === "function" ? ding.ziel() : ding.ziel))) || meineRunde !== runde) return;
   await nebenbei;
   if (meineRunde !== runde) return;
   held.blick = ding.blick;
@@ -343,6 +481,7 @@ async function erlebe(was) {
   const meineRunde = runde;
   ziel?.fertig(false);
   beschaeftigt = true;
+  await nebenbei;
   held.blick = "vorne";
   await was(spiel);
   if (meineRunde === runde) beschaeftigt = false;
@@ -385,7 +524,7 @@ function buehnenKlick(ereignis, erzwungenesVerb) {
   const id = dingBei(x, y, finger && y < raum.boden.oben - 5 ? 9 : 0);
   const v = erzwungenesVerb ?? verb;
   // Er selbst zählt nur, wenn man nicht gerade etwas hinter ihm benutzen will
-  if (trifftHeld(x, y) && !(id === "tuer" && s.tuerOffen)) {
+  if (trifftHeld(x, y) && !(id === "tuer" && s.tuerOffen) && id !== "wohnungstuer") {
     if (v === "gehe") return eigenerSpruch(POSE_SPRUECHE[naechsterSpruch++ % POSE_SPRUECHE.length], true);
     if (!id) {
       waehleVerb("gehe");
@@ -433,10 +572,10 @@ function pruefeHuegel(vorherX) {
 }
 
 async function pruefeVorbei(vorherX) {
-  const stelle = raum.vorbei;
-  if (!stelle || s.vorbeiGesagt || (vorherX - stelle.x) * (held.x - stelle.x) > 0) return;
-  s.vorbeiGesagt = true;
-  nebenbei = sag(stelle.text);
+  const stelle = !beschaeftigt && raum.vorbei?.find((v) => !s.vorbeiGesagt.includes(v) && (vorherX - v.x) * (held.x - v.x) <= 0);
+  if (!stelle) return;
+  s.vorbeiGesagt.push(stelle); // einmal je Besuch
+  nebenbei = stelle.tu(spiel);
   await nebenbei;
   nebenbei = null;
 }
@@ -554,6 +693,7 @@ function bildSchritt(zeit) {
     ctx.fillStyle = `rgba(14, 10, 28, ${blende})`;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
+  reiseKnopf.hidden = !s.schnellreise || beschaeftigt || !endeKarte.hidden;
   stelleSpracheAuf();
   murmle(zeit);
   requestAnimationFrame(bildSchritt);
@@ -564,7 +704,7 @@ function zeichneBild(zeit) {
   vorher = zeit;
   // Solange etwas passiert, beginnt die Wartezeit immer wieder von vorne
   if (beschaeftigt || ziel || gespraech) letzteAktion = zeit;
-  const vertreib = held.isstSeit !== null ? `essen${Math.floor((zeit - held.isstSeit) / 350) % 2}${bissen(zeit)}` : held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
+  const vertreib = held.curlSeit !== null ? curlBild(zeit - held.curlSeit) : held.muskel ? "muskel" : held.isstSeit !== null ? `${held.isst}${Math.floor((zeit - held.isstSeit) / 350) % 2}${bissen(zeit)}` : held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
   if (vertreib) held.blick = "vorne";
   bewege(dt);
   kameraX += (kameraZiel() - kameraX) * Math.min(1, dt * 5);
@@ -582,24 +722,34 @@ function zeichneBild(zeit) {
     return;
   }
   if (held.versteckt) return;
-  ctx.fillStyle = "rgba(30, 16, 24, 0.35)";
-  ctx.fillRect(fx - 13, fy, 27, 2);
-  ctx.fillRect(fx - 9, fy + 2, 19, 1);
+  if (!held.luft) {
+    ctx.fillStyle = "rgba(30, 16, 24, 0.35)";
+    ctx.fillRect(fx - 13, fy, 27, 2);
+    ctx.fillRect(fx - 9, fy + 2, 19, 1);
+  }
   const stolpert = held.stolpertSeit !== null;
   const figur = beleuchtet(figurBild({
     // Mit dem Rücken zu uns sieht man keinen Mund: beim Reden umdrehen
     blick: held.spricht && held.blick === "hinten" ? "vorne" : held.blick,
-    gehbild: ziel && !held.haelt ? Math.floor(held.strecke / 5) % GEHBILDER : null,
+    gehbild: (ziel && !held.haelt) || (held.luft && !held.drehung) ? Math.floor(held.strecke / 5) % GEHBILDER : null,
     spricht: held.spricht && Math.floor(zeit / 130) % 2 === 0,
     blinzelt: zeit % 3700 < 130,
     greift: held.greift || stolpert,
-    rucksack: s.rucksack,
+    rucksack: s.rucksack && !held.luft, // der bleibt am Beckenrand
     pose: held.pose && !ziel ? Math.floor(zeit / 220) % 2 : null,
     zeitvertreib: vertreib,
-    fleck: held.isstSeit !== null ? bissen(zeit) : s.fleckAuf === s.kleidung ? 3 : 0,
+    fleck: held.isstSeit !== null && held.isst === "essen" ? bissen(zeit) : s.fleckAuf === s.kleidung ? 3 : 0,
     kleidung: s.kleidung,
+    hocke: held.hocke,
   }));
-  if (stolpert) { // kurz nach vorne kippen und wieder fangen
+  if (held.drehung || held.hocke) { // im Sprung oder auf der Rutsche, gedreht um die Körpermitte
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(fx, fy - 38);
+    ctx.rotate(held.drehung);
+    ctx.drawImage(figur, -FUSS_X, 38 - FUSS_Y);
+    ctx.restore();
+  } else if (stolpert) { // kurz nach vorne kippen und wieder fangen
     const t = klemme((zeit - held.stolpertSeit) / STOLPERZEIT, 0, 1);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -619,6 +769,7 @@ function passeGroesseAn() {
   canvas.width = sichtBreite;
   canvas.height = raum.hoehe;
   kameraX = kameraZiel();
+  zeigePfeile();
 }
 
 /* ---------- Start ---------- */
@@ -626,14 +777,14 @@ function passeGroesseAn() {
 async function neustart() {
   const meineRunde = ++runde;
   s = neuerZustand();
-  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, isstSeit: null, versteckt: false };
+  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, isstSeit: null, versteckt: false, luft: false, drehung: 0, hocke: false, isst: "essen", curlSeit: null, muskel: false };
   blende = 0;
   betritt("zimmer");
   musik(false);
   letzteAktion = performance.now();
   inventar = [];
   endeKarte.hidden = true;
-  fahrtKarte.hidden = true;
+  fahrtKarte.hidden = pcKarte.hidden = reiseKarte.hidden = true;
   waehleVerb("gehe");
   passeGroesseAn();
   beschaeftigt = true;
@@ -670,6 +821,12 @@ canvas.addEventListener("pointermove", (e) => {
   zeigeSatz();
 });
 sprache.addEventListener("click", () => gespraech?.ende());
+reiseKnopf.addEventListener("click", () => {
+  letzteAktion = performance.now();
+  if (beschaeftigt || gespraech) return;
+  waehleVerb("gehe");
+  erlebe(schnellreise);
+});
 $("mg-neustart").addEventListener("click", neustart);
 $("mg-weiter").addEventListener("click", weiterspielen);
 new ResizeObserver(passeGroesseAn).observe(buehne);
