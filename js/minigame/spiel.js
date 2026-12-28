@@ -4,9 +4,9 @@ import { HUEGEL, ZIMMER } from "./raum.js";
 import { STRASSE, WURF } from "./strasse.js";
 import { KEBAB } from "./kebab.js";
 import { FREIBAD } from "./freibad.js";
-import { WOHNUNG } from "./margit.js";
+import { KUSSZEIT, WOHNUNG } from "./margit.js";
 import { ANKUNFT } from "./autos.js";
-import { SCANNER_DAUER, schalteMusik, spieleKlack, spieleMixer, spielePlatsch, spieleScanner, wecke } from "./musik.js";
+import { SCANNER_DAUER, schalteMusik, spieleKlack, spieleKuss, spieleMixer, spielePlatsch, spieleScanner, wecke } from "./musik.js";
 import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, SELBST_FLECK, schnellreise, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
@@ -53,7 +53,7 @@ const neuerZustand = () => ({
   platsch: null, arschbomben: 0, kassaAuf: false, kassaSeit: 0,
   beiMargit: false, margitGang: null, margitWinkt: false, margitTrinktSeit: null, margitErklaert: false, margitKuehlAuf: false,
   bananeGenommen: false, milchGenommen: false, pulverGenommen: false,
-  hantelnInDerHand: false, schnellreise: false, mixerGanz: false, imMixer: [], mixtSeit: null, shakeFertig: false, shakeGetrunken: false,
+  hantelnInDerHand: false, schnellreise: false, finale: false, kussSeit: null, kussmund: false, mixerGanz: false, imMixer: [], mixtSeit: null, shakeFertig: false, shakeGetrunken: false,
   redet: null, // Nebenfigur, die gerade spricht
 });
 
@@ -311,6 +311,16 @@ async function muskel(text) {
   held.muskel = false;
 }
 
+async function kuss() {
+  held.blick = "vorne";
+  s.kussSeit = performance.now();
+  await warte(700);
+  spieleKuss();
+  s.kussmund = true; // der Lippenstift bleibt auf der Wange
+  await warte(KUSSZEIT - 700);
+  s.kussSeit = null;
+}
+
 const MIXZEIT = 2800;
 async function mixen() {
   s.mixtSeit = performance.now();
@@ -412,7 +422,7 @@ function weiterspielen() {
   held.blick = "vorne";
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, waehleReiseziel, passwort, losfahren, fahre, werfen, essen, mixen, curls, muskel, klack: spieleKlack, bahn, eintauchen, geh: geheZu, warte, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, waehleReiseziel, passwort, losfahren, fahre, werfen, essen, mixen, kuss, get x() { return held.x; }, curls, muskel, klack: spieleKlack, bahn, eintauchen, geh: geheZu, warte, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -733,7 +743,7 @@ function zeichneBild(zeit) {
     blick: held.spricht && held.blick === "hinten" ? "vorne" : held.blick,
     gehbild: (ziel && !held.haelt) || (held.luft && !held.drehung) ? Math.floor(held.strecke / 5) % GEHBILDER : null,
     spricht: held.spricht && Math.floor(zeit / 130) % 2 === 0,
-    blinzelt: zeit % 3700 < 130,
+    blinzelt: zeit % 3700 < 130 || (s.kussSeit !== null && s.kussmund),
     greift: held.greift || stolpert,
     rucksack: s.rucksack && !held.luft, // der bleibt am Beckenrand
     pose: held.pose && !ziel ? Math.floor(zeit / 220) % 2 : null,
@@ -741,6 +751,7 @@ function zeichneBild(zeit) {
     fleck: held.isstSeit !== null && held.isst === "essen" ? bissen(zeit) : s.fleckAuf === s.kleidung ? 3 : 0,
     kleidung: s.kleidung,
     hocke: held.hocke,
+    kussmund: s.kussmund,
   }));
   if (held.drehung || held.hocke) { // im Sprung oder auf der Rutsche, gedreht um die Körpermitte
     ctx.save();
@@ -760,6 +771,7 @@ function zeichneBild(zeit) {
   } else {
     ctx.drawImage(figur, fx - FUSS_X, fy - FUSS_Y);
   }
+  raum.davor?.(ctx, s, zeit, held);
 }
 
 function passeGroesseAn() {

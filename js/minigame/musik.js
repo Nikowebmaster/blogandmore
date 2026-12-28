@@ -189,6 +189,14 @@ export function spieleMixer(dauer) {
   for (let t = 0.2; t < dauer - 0.4; t += 0.09) zisch(anlage, wann + t, 0.09, 0.06, 1400);
 }
 
+/** Ein Bussi: kurzes Schmatzen. */
+export function spieleKuss() {
+  if (!ton) return;
+  const wann = ton.currentTime + 0.02;
+  zisch(anlage, wann, 0.05, 0.12, 2600);
+  trommel(anlage, wann + 0.05, 700, 1900, 0.07, 0.3);
+}
+
 /** Ins Wasser: ein dumpfer Schlag und viel Rauschen. */
 export function spielePlatsch(gross) {
   if (!ton) return;

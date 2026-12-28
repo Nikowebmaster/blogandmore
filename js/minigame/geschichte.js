@@ -1,4 +1,4 @@
-import { KUECHEN_PLATZ, schickeMargit } from "./margit.js";
+import { KUECHEN_PLATZ, schickeMargit, stelleMargit, WOHNZIMMER_PLATZ } from "./margit.js";
 
 // Texte und Rätsel aller Räume. Hier lassen sich Sprüche am einfachsten ändern.
 
@@ -46,15 +46,34 @@ export const GEGENSTAENDE = {
   rucksack: { name: "Rucksack", schau: "Jause, Pflaster, Ladekabel. Ich bin bereit für alles." },
 };
 
-// Kebab, Margit und Freibad gehen in jeder Reihenfolge; nach dem letzten der drei kommt die Schlusskarte
+// Kebab, Margit, Freibad und Marco gehen in jeder Reihenfolge; danach wartet bei Margit das Finale
+const offeneAufgaben = (g) => [
+  !g.s.satt && "der Kebab",
+  !g.s.shakeGetrunken && "der kaputte Mixer bei Margit",
+  !g.s.arschbomben && "eine Arschbombe im Freibad",
+  !g.s.marcoGeweckt && "ein Besuch bei Marco",
+].filter(Boolean);
+const bereitFuersFinale = (g) => !g.s.finale && !offeneAufgaben(g).length;
+
 const abschluss = async (g) => {
-  const offen = [
-    !g.s.satt && "der Kebab",
-    !g.s.shakeGetrunken && "der kaputte Mixer bei Margit",
-    !g.s.arschbomben && "eine Arschbombe im Freibad",
-  ].filter(Boolean);
-  if (!offen.length) return g.ende();
-  await g.sag(offen.length > 1 ? `Der Sonntag ist noch lang. Offen sind noch ${offen.join(" und ")}.` : `Jetzt fehlt mir nur noch ${offen[0]}.`);
+  if (g.s.finale) return;
+  const offen = offeneAufgaben(g);
+  if (!offen.length) return g.ort() === "margit" ? finale(g) : g.pose("Alles erledigt! Jetzt muss ich noch einmal zu Margit.");
+  await g.sag(offen.length > 1 ? `Der Sonntag ist noch lang. Offen sind noch ${aufzaehlen(offen)}.` : `Jetzt fehlt mir nur noch ${offen[0]}.`);
+};
+
+// Margit kommt zu ihm, ein Bussi auf die Wange, ein Kompliment und die Fingerpistolen
+const finale = async (g) => {
+  g.s.finale = true;
+  await g.sag("Chris! Mixer repariert, Kebab gegessen, Arschbombe gesprungen und sogar den Marco aufgeweckt!", "margit");
+  await g.sag("Eh nur ein ganz normaler Sonntag.");
+  await g.warte(schickeMargit(g.s, g.x + 34));
+  await g.sag("Komm einmal her, du.", "margit");
+  await g.kuss();
+  schickeMargit(g.s, g.x + 48); // Platz für die Fingerpistolen
+  await g.sag("Du bist der hilfsbereiteste und fescheste Mann von ganz Schwechat!", "margit");
+  await g.pose("Läuft bei mir!");
+  await g.ende();
 };
 
 export const START = [
@@ -122,7 +141,7 @@ export function standardSpruch(verb) {
  * Für jedes Ding: Verb → Text, Liste von Texten oder Funktion.
  * Funktionen bekommen das Spiel "g" mit: g.s (Zustand), g.sag(), g.greif(),
  * g.gib(), g.musik(), g.fernsehen(), g.tippen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) g.wechsle() (Raum),
- * g.blinken(), g.waehleFahrziel(), g.fahre(), g.losfahren() (Tesla), g.werfen(), g.essen(), g.mixen(), g.curls(), g.muskel(), g.klack(), g.bahn(), g.eintauchen(), g.geh(), g.warte(),
+ * g.blinken(), g.waehleFahrziel(), g.fahre(), g.losfahren() (Tesla), g.werfen(), g.essen(), g.mixen(), g.kuss() (Margit), g.curls(), g.muskel(), g.klack(), g.bahn(), g.eintauchen(), g.geh(), g.warte(),
  * g.verbrauche() (Gegenstand weg), g.ort() und g.ende(), g.passwort(), g.waehleReiseziel() (PC). g.sag(text, "marco") lässt eine Nebenfigur reden.
  */
 const lade = async (g, auf) => {
@@ -262,6 +281,10 @@ const angekommen = (g, ziel) => {
     return g.sag(g.s.kleidung === "bade" ? "Sommer, Sonne, Chlorgeruch. Herrlich!" : "Herrlich! Nur die Badehose hängt noch daheim im Kasten.");
   }
   if (ziel === "margit") {
+    if (bereitFuersFinale(g)) {
+      stelleMargit(g.s, WOHNZIMMER_PLATZ); // sie wartet schon im Wohnzimmer
+      return g.geh(134, 138).then(() => finale(g));
+    }
     return g.s.beiMargit ? g.sag("Ich bin's wieder!") : begruessung(g);
   }
 };
@@ -332,6 +355,7 @@ const fehlt = (g) => ["banane", "milch", "pulver"].filter((id) => !g.s.imMixer.i
 const aufzaehlen = (worte) => (worte.length > 1 ? `${worte.slice(0, -1).join(", ")} und ${worte.at(-1)}` : worte[0]);
 
 const margitReden = async (g) => {
+  if (bereitFuersFinale(g)) return finale(g);
   if (!g.s.margitErklaert) return mixerErklaeren(g);
   if (!g.s.mixerGanz) {
     await g.sag("Hast du einen Schraubenzieher?");
@@ -582,6 +606,7 @@ const marcoWecken = async (g) => {
   g.s.marcoWinkt = false;
   g.s.marcoDa = false;
   g.s.marcoGeweckt = true;
+  await abschluss(g);
 };
 
 const ventilDrehen = async (g) => {

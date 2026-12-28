@@ -45,7 +45,7 @@ function pailletten(p, x, y, b, h, glanz) {
   }
 }
 
-function zeichneMargit(p, { gehbild, spricht, blinzelt, arm, glanz, schluck, schaut }) {
+function zeichneMargit(p, { gehbild, spricht, blinzelt, arm, glanz, schluck, schaut, kuesst }) {
   const takt = gehbild === null ? 0 : Math.sin((gehbild / 8) * Math.PI * 2);
   const x = FUSS_X, huefte = FUSS_Y - 29, oben = huefte - 18;
   for (const seite of [-1, 1]) { // schwarze Strümpfe
@@ -92,6 +92,10 @@ function zeichneMargit(p, { gehbild, spricht, blinzelt, arm, glanz, schluck, sch
   p.bild(KOPF, FARBEN, kx, ky);
   if (blinzelt) for (const dx of [4, 10]) p.rect(HAUT, kx + dx, ky + 9, 3, 3), p.rect(FARBEN.W, kx + dx, ky + 11, 3, 1);
   else if (schaut) for (const dx of [4, 10]) p.rect(FARBEN.e, kx + dx, ky + 10, 3, 2), p.rect(FARBEN.b, kx + dx + 1 + schaut, ky + 10, 1, 2);
+  if (kuesst) { // Spitzmund
+    p.rect(HAUT, kx + 5, ky + 15, 8, 2);
+    p.rect(FARBEN.L, kx + 6, ky + 15, 3, 3);
+  }
   if (spricht) p.rect("#8a2f38", kx + 7, ky + 15, 4, 3), p.rect(FARBEN.w, kx + 7, ky + 15, 4, 1);
 
   const aermel = (ax, ay) => { p.linie(SCHWARZ, x + 8, oben + 4, ax, ay, 4); };
@@ -122,7 +126,7 @@ export function glas(p, x, y, voll = 7) {
 
 const bilder = new Map();
 export function margitBild(zustand) {
-  const z = { gehbild: null, spricht: false, blinzelt: false, arm: "haengt", glanz: 0, schluck: 0, schaut: 0, ...zustand };
+  const z = { gehbild: null, spricht: false, blinzelt: false, arm: "haengt", glanz: 0, schluck: 0, schaut: 0, kuesst: false, ...zustand };
   const schluessel = JSON.stringify(z);
   if (!bilder.has(schluessel)) {
     const bild = leinwand(FIGUR_BREITE, FIGUR_HOEHE), c = bild.getContext("2d");
@@ -147,8 +151,11 @@ function margitX(s, zeit) {
 }
 export function schickeMargit(s, bis) {
   const jetzt = performance.now();
-  s.margitGang = { von: margitX(s, jetzt), bis, seit: jetzt };
+  const von = margitX(s, jetzt);
+  s.margitGang = { von, bis, seit: jetzt };
+  return (Math.abs(bis - von) / GEHTEMPO) * 1000; // so lange ist sie unterwegs
 }
+export const stelleMargit = (s, wo) => { s.margitGang = { von: wo, bis: wo, seit: 0 }; };
 let steht = WOHNZIMMER_PLATZ; // fürs Antippen und für die Sprechblase, je Bild aktualisiert
 
 const MIXER = { x: 690, y: 86 };
@@ -475,6 +482,7 @@ function zeichne(ctx, s, zeit) {
   steht = Math.round(margitX(s, zeit));
   const geht = s.margitGang && steht !== s.margitGang.bis;
   const spricht = s.redet === "margit";
+  if (s.kussSeit !== null) return; // dann steht sie vor ihm, siehe davor()
   let arm = "haengt", schluck = 0;
   if (s.margitTrinktSeit !== null) {
     const t = zeit - s.margitTrinktSeit;
@@ -494,6 +502,28 @@ function zeichne(ctx, s, zeit) {
   }), steht - FUSS_X, STAND - FUSS_Y);
 }
 
+const HERZ = [".x.x.", "xxxxx", "xxxxx", ".xxx.", "..x.."];
+
+/** Der Kuss auf die Wange: sie beugt sich zu ihm, Herzen steigen auf. Liegt vor der Hauptfigur. */
+function davor(ctx, s, zeit, held) {
+  if (s.kussSeit === null) return;
+  const t = (zeit - s.kussSeit) / 1000, p = stift(ctx);
+  const nah = Math.max(0, Math.min(1, t / 0.5, (KUSSZEIT / 1000 - t) / 0.4)); // hin und wieder zurück
+  const x = Math.round(held.x + 34 - nah * 13), y = held.y;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(x, y - Math.round(nah * 3)); // auf Zehenspitzen
+  ctx.rotate(-0.1 * nah);
+  ctx.drawImage(margitBild({ kuesst: nah > 0.6, blinzelt: nah > 0.6, glanz: Math.floor(zeit / 700) % 3 }), -FUSS_X, -FUSS_Y);
+  ctx.restore();
+  if (t > 0.5) for (let i = 0; i < 6; i++) {
+    const u = t - 0.5 - i * 0.22;
+    if (u < 0 || u > 1.5) continue;
+    p.bild(HERZ, { x: i % 2 ? "#ff7a94" : "#e8304a" }, Math.round(held.x + 6 + (i % 3) * 9 - 9 + Math.sin(u * 6 + i) * 3), Math.round(held.y - 76 - u * 34));
+  }
+}
+export const KUSSZEIT = 2600;
+
 export const WOHNUNG = {
   breite: BREITE, hoehe: HOEHE,
   boden: { links: 18, rechts: 930, oben: 132, unten: 155 },
@@ -501,6 +531,7 @@ export const WOHNUNG = {
   ohneAuto: true, // der Tesla parkt unten vor dem Haus
   dinge: DINGE,
   zeichne,
+  davor,
   sprecher: { margit: { get x() { return steht; }, y: STAND - 74 } },
   beschreibung: "Margits Wohnung: links das Wohnzimmer mit Balkontür, Sofa und Bücherregal, rechts die Küche mit Kühlschrank, Obstschüssel, Mixer und Herd",
 };
