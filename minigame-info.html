@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Der Schlüssel im Kaktus – Minigame von Niko</title>
+  <meta name="description" content="Ein kleines Klick-Abenteuer in Pixelgrafik, direkt im Browser spielbar. Worum es geht und wie man es bedient.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <nav class="container nav" aria-label="Hauptnavigation">
+      <a href="index.html" class="logo">Niko</a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menü öffnen">☰</button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="index.html">Blog</a></li>
+        <li><a href="ueber-mich.html">Über mich</a></li>
+        <li><a href="aktivitys.html">AkTivitys</a></li>
+        <li><a href="index.html#kontakt">Kontakt</a></li>
+        <li><a href="login.html" id="auth-link">Login</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <h1 class="page-title">Der Schlüssel im Kaktus</h1>
+      <p class="lead">Ein kleines Klick-Abenteuer direkt im Browser, im Stil der alten Adventure-Spiele.
+         Alles in Pixelgrafik, alles selbst gebaut.</p>
+
+      <a class="game-shot" href="minigame.html">
+        <img src="images/minigame-zimmer.png" width="1280" height="640"
+             alt="Pixelgrafik: Der Held steht am Abend in seinem Zimmer und zeigt mit beiden Zeigefingern auf dich">
+      </a>
+      <p><a class="btn" href="minigame.html">Jetzt spielen →</a></p>
+
+      <h2 class="subhead">Worum geht es?</h2>
+      <div class="game-text">
+        <p>Es ist ein schöner Abend, und er will nur eines: raus. Dumm nur, dass die Wohnungstür zugesperrt ist
+           und der Schlüssel nicht dort liegt, wo er sein sollte.</p>
+        <p>Also heißt es suchen, kombinieren und alles einmal anfassen. In diesem Zimmer hat fast jedes Ding etwas zu
+           erzählen, und manches ist nicht das, wonach es aussieht. Und wenn die Tür endlich aufgeht, fängt der Abend erst an …</p>
+      </div>
+
+      <h2 class="subhead">So spielst du</h2>
+      <div class="grid">
+        <article class="tile">
+          <h3>Gehen</h3>
+          <p>Klick oder tipp einfach auf den Boden, schon spaziert er los. Am Rand des Bildes geht es oft noch weiter.</p>
+        </article>
+        <article class="tile">
+          <h3>Etwas tun</h3>
+          <p>Zuerst unten eine Aktion wählen, zum Beispiel „Schau an“, „Nimm“ oder „Öffne“. Danach das Ding im Bild antippen.</p>
+        </article>
+        <article class="tile">
+          <h3>Dinge benutzen</h3>
+          <p>Was er einsteckt, steht neben oder unter den Aktionen. Tipp es dort an und danach das, womit er es benutzen soll.</p>
+        </article>
+        <article class="tile">
+          <h3>Schneller lesen</h3>
+          <p>Er redet gern. Ein Klick ins Bild springt gleich zum nächsten Satz.</p>
+        </article>
+      </div>
+
+      <h2 class="subhead">Gut zu wissen</h2>
+      <ul class="game-list">
+        <li>Läuft am Computer und am Handy, ohne Download und ohne Anmeldung.</li>
+        <li>Mach den Ton an, es zahlt sich aus.</li>
+        <li>Verlieren kannst du nicht. Probier ruhig alles aus.</li>
+        <li>Der Spielstand wird nicht gespeichert. Wenn du die Seite schließt, beginnst du von vorne.</li>
+        <li>Das Spiel wächst noch: Zwei Schauplätze sind fertig, weitere folgen.</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>© <span class="year"></span> Niko</span>
+      <span><a href="offenlegung.html">Impressum / Offenlegung</a> · <a href="datenschutz.html">Datenschutz</a></span>
+    </div>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

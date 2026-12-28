@@ -40,11 +40,18 @@ export const formatDate = (iso) =>
 export const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-/** Text in Absätze umwandeln (Leerzeile = neuer Absatz). */
+/** Internet-Adressen in bereits entschärftem Text anklickbar machen (Satzzeichen am Ende gehören nicht dazu). */
+const linkify = (html) =>
+  html.replace(/https?:\/\/(?:(?!&(?:lt|gt|quot|#39);)[^\s<])+/g, (treffer) => {
+    const url = treffer.replace(/[.,;:!?)]+$/, "");
+    return `<a href="${url}">${url}</a>${treffer.slice(url.length)}`;
+  });
+
+/** Text in Absätze umwandeln (Leerzeile = neuer Absatz), Internet-Adressen werden zu Links. */
 export const paragraphs = (text) =>
   String(text ?? "")
     .split(/\n\s*\n/)
-    .map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`)
+    .map((p) => `<p>${linkify(esc(p)).replace(/\n/g, "<br>")}</p>`)
     .join("");
 
 export const notConfiguredHtml =

@@ -101,6 +101,7 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
 @media (hover: hover) { .mg-pult button:hover { color: var(--aktiv); } }
 
 .mg-hilfe { margin: 14px 12px 0; font-size: 11px; line-height: 1.8; text-align: center; color: #b9aedb; }
+.mg-hilfe a { display: inline-block; padding: 10px; color: inherit; }
 
 /* Handy hochkant: größerer Ausschnitt, Inventar unter den Verben */
 @media (max-width: 559px) {
