@@ -1,4 +1,6 @@
-// Texte und Rätsel des Startraums. Hier lassen sich Sprüche am einfachsten ändern.
+import { KUECHEN_PLATZ, schickeMargit } from "./margit.js";
+
+// Texte und Rätsel aller Räume. Hier lassen sich Sprüche am einfachsten ändern.
 
 export const VERBEN = [
   { id: "gehe", text: "Gehe zu" },
@@ -38,6 +40,9 @@ export const GEGENSTAENDE = {
       await g.pose("Weg sind sie. Und kein einziger Fleck!");
     },
   },
+  banane: { name: "Banane", schau: "Eine Banane. Genau richtig, ohne braune Flecken." },
+  milch: { name: "Milch", schau: "Milch, eiskalt. Haltbar bis morgen, also schnell." },
+  pulver: { name: "Eiweißpulver", schau: "Geschmacksrichtung Vanille-Beton. Macht angeblich starke Arme." },
   rucksack: { name: "Rucksack", schau: "Jause, Pflaster, Ladekabel. Ich bin bereit für alles." },
 };
 
@@ -106,7 +111,7 @@ export function standardSpruch(verb) {
  * Für jedes Ding: Verb → Text, Liste von Texten oder Funktion.
  * Funktionen bekommen das Spiel "g" mit: g.s (Zustand), g.sag(), g.greif(),
  * g.gib(), g.musik(), g.fernsehen(), g.tippen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) g.wechsle() (Raum),
- * g.blinken(), g.waehleFahrziel(), g.fahre(), g.losfahren() (Tesla), g.werfen(), g.essen(), g.bahn(), g.eintauchen(), g.geh(), g.warte(),
+ * g.blinken(), g.waehleFahrziel(), g.fahre(), g.losfahren() (Tesla), g.werfen(), g.essen(), g.mixen(), g.klack(), g.bahn(), g.eintauchen(), g.geh(), g.warte(),
  * g.verbrauche() (Gegenstand weg), g.ort() und g.ende(). g.sag(text, "marco") lässt eine Nebenfigur reden.
  */
 const lade = async (g, auf) => {
@@ -235,10 +240,132 @@ const einsteigen = async (g) => {
   }
   if (ziel === "margit") {
     if (!g.s.satt) return g.sag("Zu Margit? Mit leerem Magen repariere ich keinen Mixer. Zuerst essen.");
-    await g.losfahren();
-    return g.ende();
+    if (hier === "margit") return g.sag("Da bin ich ja schon.");
+    await g.fahre("margit", 44, 136);
+    return g.s.beiMargit ? g.sag("Ich bin's wieder!") : begruessung(g);
   }
 };
+
+/* ---------- Margits Wohnung ---------- */
+
+const sie = (g, text) => g.sag(text, "margit");
+
+const begruessung = async (g) => {
+  g.s.beiMargit = true;
+  await g.geh(134, 138);
+  g.s.margitWinkt = true;
+  await sie(g, "Chris! Schön, dass du da bist!");
+  g.s.margitWinkt = false;
+  await g.pose("Servus, Margit!");
+  if (g.s.fleckAuf === g.s.kleidung) {
+    await sie(g, "Lass mich raten. Kebab, mit viel scharf?");
+    await g.sag("Woher weißt du das?");
+    await sie(g, "Steht auf deinem Gewand.");
+  } else if (g.s.kleidung === "bade") await sie(g, "In der Badehose? Du nimmst den Sommer aber ernst.");
+  await mixerErklaeren(g);
+};
+
+const mixerErklaeren = async (g) => {
+  g.s.margitErklaert = true;
+  await sie(g, "Ich wollt mir nach dem Training einen Proteinshake machen. Und dann: krach! Mixer kaputt.");
+  await g.sag("Kein Problem. Den schau ich mir an.");
+  await sie(g, "Komm mit, er steht in der Küche.");
+  schickeMargit(g.s, KUECHEN_PLATZ);
+};
+
+const fehlt = (g) => ["banane", "milch", "pulver"].filter((id) => !g.s.imMixer.includes(id)).map((id) => ({ banane: "eine Banane", milch: "Milch", pulver: "Eiweißpulver" })[id]);
+const aufzaehlen = (worte) => (worte.length > 1 ? `${worte.slice(0, -1).join(", ")} und ${worte.at(-1)}` : worte[0]);
+
+const margitReden = async (g) => {
+  if (!g.s.margitErklaert) return mixerErklaeren(g);
+  if (!g.s.mixerGanz) {
+    await g.sag("Hast du einen Schraubenzieher?");
+    await sie(g, "Den hab ich dem Marco geborgt. Und dann war er weg.");
+    await sie(g, "Irgendetwas Flaches, Stumpfes müsste auch gehen.");
+    return g.sag(g.hat("messer") ? "Flach und stumpf? Da hab ich was im Rucksack!" : "Flach und stumpf ... Daheim stolper ich doch dauernd über etwas unter dem Teppich.");
+  }
+  if (g.s.shakeGetrunken) {
+    await sie(g, "Danke noch einmal! Magst du nächste Woche den Staubsauger anschauen?");
+    return g.sag("Dafür brauch ich dann aber ein größeres Messer.");
+  }
+  await g.sag("Was kommt in so einen Shake hinein?");
+  const rest = fehlt(g);
+  await sie(g, rest.length ? `Da fehlt noch: ${aufzaehlen(rest)}. Findest du alles hier in der Küche.` : "Alles drin! Jetzt nur noch einschalten.");
+};
+
+const mixerAnschauen = async (g) => {
+  if (g.s.shakeGetrunken) return g.sag("Läuft wie neu. Gelernt ist gelernt.");
+  if (g.s.mixerGanz) return g.sag(fehlt(g).length ? "Repariert. Jetzt gehört nur noch etwas hinein." : "Alles drin. Fehlt nur noch der Knopfdruck.");
+  await g.sag("Da ist die Schraube vom Sockel herausgefallen. Der Krug wackelt wie ein Milchzahn.");
+  await g.sag(g.hat("messer") ? "Mit etwas Flachem könnt ich sie wieder hineindrehen." : "Ein Schraubenzieher wär jetzt gut. Oder etwas anderes Flaches.");
+};
+
+const mixerEinschalten = async (g) => {
+  if (g.s.shakeGetrunken) return g.sag("Noch einen? Dann pass ich nicht mehr in den Tesla.");
+  await g.greif();
+  if (!g.s.mixerGanz) {
+    g.klack();
+    await g.sag("Klack, klack, krrr. Das klingt nicht gesund.");
+    return g.sag("Zuerst muss die Schraube wieder hinein.");
+  }
+  const rest = fehlt(g);
+  if (rest.length) return g.sag(`Luft mixen bringt nichts. Es fehlt noch ${aufzaehlen(rest)}.`);
+  await g.mixen();
+  g.s.shakeFertig = true;
+  await g.pose("Brrrrm! Der schnurrt ja wie mein Tesla. Nur lauter.");
+  await sie(g, "Er läuft! Chris, du bist der Beste!");
+  await g.sag("Ein Glas für dich, ein Glas für mich. Prost!");
+  g.s.imMixer = [];
+  g.s.shakeFertig = false;
+  g.s.margitTrinktSeit = performance.now();
+  await g.essen("shake");
+  g.s.margitTrinktSeit = null;
+  g.s.shakeGetrunken = true;
+  await sie(g, "Mmmh! Der beste Shake, den ich je getrunken hab.");
+  await g.pose("Ein Buttermesser und ein bisserl Talent. Mehr braucht es nicht.");
+  await g.ende();
+};
+
+const mixerReparieren = async (g) => {
+  if (g.s.mixerGanz) return g.sag("Der ist schon repariert.");
+  await g.sag("Das Buttermesser! Flach, stumpf, perfekt.");
+  await g.greif();
+  await g.sag("Zweimal nach rechts ...");
+  await g.greif();
+  g.klack();
+  g.s.mixerGanz = true;
+  g.verbrauche("messer");
+  await g.pose("... und fest! Repariert mit einem Buttermesser!");
+  await sie(g, "Mit einem Buttermesser? Du bist ja wie der MacGyver!");
+  await g.sag("MacKracken. Aber fast.");
+  await sie(g, "Das Messer behalt ich gleich da, für das nächste Mal. Und jetzt der Shake: Banane, Milch und Eiweißpulver.");
+};
+
+const hinein = (id, spruch) => async (g) => {
+  if (!g.s.mixerGanz) return g.sag("Zuerst reparieren, dann einfüllen. Sonst hab ich alles auf dem Boden.");
+  await g.greif();
+  g.verbrauche(id);
+  g.s.imMixer = [...g.s.imMixer, id];
+  await g.sag(spruch);
+  if (!fehlt(g).length) await g.sag("Alles drin. Deckel drauf und einschalten!");
+};
+
+const nehmen = (id, merker, spruch) => async (g) => {
+  if (!g.s.margitErklaert) return g.sag("Zuerst frag ich Margit.");
+  await g.greif();
+  g.s[merker] = true;
+  g.gib(id);
+  await g.sag(spruch);
+};
+
+const kuehlTuer = (auf) => async (g) => {
+  if (g.s.margitKuehlAuf === auf) return g.sag(auf ? "Der ist schon offen." : "Der ist schon zu.");
+  await g.greif();
+  g.s.margitKuehlAuf = auf;
+  if (auf) await g.sag(g.s.milchGenommen ? "Gemüse, Käse, noch mehr Gemüse. Vorbildlich." : "Gemüse, Käse, noch mehr Gemüse. Und Milch!");
+};
+
+const vonMargitWeg = (g) => einsteigen(g);
 
 /* ---------- Kebabstand ---------- */
 
@@ -529,6 +656,40 @@ export const REAKTIONEN = {
   parkschild: { schau: "Parkplatz. Um die Zeit sogar gratis." },
   seitengasse: { schau: "Eine Seitengasse. Führt zu anderen Kebabständen, aber wozu?", gehe: "Da war ich schon. Da gibt's kein Kebab." },
   wohnhaeuser: { schau: "Altbau. Hohe Räume, und immer riecht es nach Kebab. Beneidenswert." },
+  margit: {
+    schau: ["Margit. Blonde Haare, schwarzes Glitzergewand und immer gut gelaunt.", "Sogar mit kaputtem Mixer."],
+    rede: margitReden, benutze: margitReden, nimm: "Also bitte. Margit geht dorthin, wo sie will.", druecke: "Ich drück lieber den Knopf am Mixer.",
+  },
+  mixer: { schau: mixerAnschauen, benutze: mixerEinschalten, druecke: mixerEinschalten, oeffne: "Deckel auf, Deckel zu. Das funktioniert noch.", nimm: "Der bleibt da. Ich bin nur der Mechaniker.", rede: "Wo tut's denn weh?" },
+  banane: { schau: "Eine Banane. Die krumme Grundlage von jedem Shake.", nimm: nehmen("banane", "bananeGenommen", "Die Banane kommt mit."), benutze: nehmen("banane", "bananeGenommen", "Die Banane kommt mit.") },
+  milch: { schau: "Eine Packung Milch. Fast voll.", nimm: nehmen("milch", "milchGenommen", "Milch hab ich."), benutze: nehmen("milch", "milchGenommen", "Milch hab ich.") },
+  pulver: { schau: "PRO steht drauf. Wie Profi. Oder Prost.", nimm: nehmen("pulver", "pulverGenommen", "Uff. Allein die Dose ist schon Training."), benutze: nehmen("pulver", "pulverGenommen", "Uff. Allein die Dose ist schon Training.") },
+  margitKuehl: {
+    schau: (g) => g.sag(g.s.margitKuehlAuf ? "Da drin ist mehr Grün als bei mir im ganzen Garten." : "Margits Kühlschrank. Am Zettel steht: Mixer reparieren lassen!"),
+    oeffne: kuehlTuer(true), ziehe: kuehlTuer(true), benutze: (g) => kuehlTuer(!g.s.margitKuehlAuf)(g), schliesse: kuehlTuer(false), druecke: kuehlTuer(false),
+  },
+  obst: { schau: (g) => g.sag(g.s.bananeGenommen ? "Äpfel und eine Orange. Die Banane hab ja ich." : "Äpfel, eine Orange und eine Banane."), nimm: "Die Äpfel lass ich ihr." },
+  abwasch: { schau: "Alles sauber abgewaschen. Bei mir wächst da schon was.", benutze: "Tropf, tropf. Der ist wenigstens dicht." },
+  herd: { schau: "Im roten Topf ist Gulasch. Ich hab nur kurz geschaut.", oeffne: "Leer. Schade, kein Kuchen.", benutze: "Kochen? Ich bin für die Reparaturen da." },
+  dunstabzug: { schau: "Der Dunstabzug. Der ist leise, wenn er aus ist.", benutze: "WUUUUSCH. Und wieder aus.", druecke: "WUUUUSCH. Und wieder aus." },
+  kraeuter: { schau: "Basilikum, Schnittlauch, Petersilie. Kein einziger Kaktus.", nimm: "Die braucht sie noch.", rede: "Wachst schön weiter." },
+  kuechenfenster: { schau: "Von hier sieht man bis zu den Hügeln.", oeffne: "Dann fallen die Kräuter hinunter." },
+  oberkasten: { schau: "Teller, Häferl, Gläser. Alles in Reih und Glied.", oeffne: "Da sind nur Teller drin. Kein Schraubenzieher." },
+  kalender: { schau: "Margits Trainingsplan. Acht Mal in diesem Monat. Ich komm schon beim Lesen ins Schwitzen." },
+  kuechenzeile: { schau: "Kein Bröserl auf der Arbeitsplatte. Respekt.", oeffne: "Töpfe. Pfannen. Noch mehr Töpfe." },
+  wohnungstuer: {
+    gehe: vonMargitWeg, oeffne: vonMargitWeg, benutze: vonMargitWeg, ziehe: vonMargitWeg, druecke: vonMargitWeg,
+    schau: "Die Wohnungstür. Unten parkt mein Tesla.",
+  },
+  garderobe: { schau: "Margits Garderobe. Drei Paar Schuhe, und das sind nur die von heute.", nimm: "Rosa steht mir nicht. Glaub ich." },
+  balkon: { schau: "Der Balkon, voller Blumen. Und dahinter die Hügel.", oeffne: "Dann fliegen die Gelsen herein.", benutze: "Zuerst die Arbeit, dann die Aussicht." },
+  sofa: { schau: "Margits Sofa. Keine Chipsbrösel. Ich hab nachgeschaut.", benutze: "Wenn ich da einmal sitz, steh ich heute nimmer auf.", nimm: "Zu groß für den Kofferraum." },
+  panorama: { schau: "Berge im Abendrot. Da war sie sicher zu Fuß oben." },
+  stehlampe: { schau: "Eine Stehlampe. Steht. Lampt.", benutze: "Es ist hell genug." },
+  regal: { schau: ["Kochbücher, Krimis und ein Pokal.", "Erster Platz im Armdrücken. Da leg ich mich lieber nicht an."], nimm: "Ausborgen ja, zurückbringen nie. Lieber nicht.", oeffne: "Kein Geheimfach. Nicht jeder hat eins im Buch." },
+  wanduhr: { schau: "Die geht genau. Meine Submariner sagt das auch." },
+  hanteln: { schau: "Margits Hanteln. Rosa, aber schwer.", nimm: "Hnnngg! ... Sagen wir, ich wollte nur schauen.", benutze: "Eins ... zwei ... reicht für heute.", ziehe: "Hnnngg! ... Sagen wir, ich wollte nur schauen." },
+  yogamatte: { schau: "Eine Yogamatte. Für Leute, die ihre Zehen erreichen.", benutze: "Der herabschauende Hund bin höchstens ich nach dem Aufstehen." },
   poster: {
     schau: ["Knight Rider! Der Held meiner Kindheit.", "Und das Auto war immer gescheiter als alle anderen."],
     nimm: "Finger weg! Das hängt da seit den Achtzigern.",
@@ -723,7 +884,17 @@ KOMBINATIONEN.messer = {
   computer: "Schmiert der PC, liegt's nicht an der Butter.",
   bett: "Brösel hätten wir ja. Fehlt nur noch die Butter.",
 };
+KOMBINATIONEN.messer.mixer = mixerReparieren;
+KOMBINATIONEN.messer.margit = "Das Messer ist für den Mixer, nicht fürs Butterbrot.";
+KOMBINATIONEN.zange.mixer = "Zu grob. Der Mixer braucht Gefühl.";
+KOMBINATIONEN.geld.margit = (g) => g.sag("Lass stecken! Reparier mir lieber den Mixer.", "margit");
+KOMBINATIONEN.banane = { mixer: hinein("banane", "Schälen, brechen, hinein damit."), margit: "Nicht pur. Die gehört in den Mixer." };
+KOMBINATIONEN.milch = { mixer: hinein("milch", "Gluck, gluck, gluck."), margit: "Die Milch gehört in den Mixer." };
+KOMBINATIONEN.pulver = { mixer: hinein("pulver", "Zwei Löffel. Oder drei. Ach, die halbe Dose."), margit: "Das Pulver gehört in den Mixer." };
 KOMBINATIONEN.handy = {
+  mixer: "Es gibt sicher ein Video dazu. Aber ich kann das auch so.",
+  margit: "Anrufen? Sie steht ja vor mir.",
+  wohnungstuer: "Die geht ganz altmodisch mit der Klinke auf.",
   pommesfrau: pommesBestellen,
   pommestheke: pommesBestellen,
   schwimmer: "Das Handy ins Wasser? Dann steht der Tesla für immer da.",

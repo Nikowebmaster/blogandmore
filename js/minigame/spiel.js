@@ -4,8 +4,9 @@ import { HUEGEL, ZIMMER } from "./raum.js";
 import { STRASSE, WURF } from "./strasse.js";
 import { KEBAB } from "./kebab.js";
 import { FREIBAD } from "./freibad.js";
+import { WOHNUNG } from "./margit.js";
 import { ANKUNFT } from "./autos.js";
-import { SCANNER_DAUER, schalteMusik, spieleKlack, spielePlatsch, spieleScanner, wecke } from "./musik.js";
+import { SCANNER_DAUER, schalteMusik, spieleKlack, spieleMixer, spielePlatsch, spieleScanner, wecke } from "./musik.js";
 import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, SELBST_FLECK, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
@@ -13,7 +14,7 @@ const canvas = $("mg-bild"), buehne = $("mg-buehne"), sprache = $("mg-sprache");
 const satz = $("mg-satz"), verbFeld = $("mg-verben"), inventarFeld = $("mg-inventar"), endeKarte = $("mg-ende"), fahrtKarte = $("mg-fahrt"), gemurmel = $("mg-gemurmel");
 const ctx = canvas.getContext("2d");
 
-const RAEUME = { zimmer: ZIMMER, strasse: STRASSE, kebab: KEBAB, freibad: FREIBAD };
+const RAEUME = { zimmer: ZIMMER, strasse: STRASSE, kebab: KEBAB, freibad: FREIBAD, margit: WOHNUNG };
 const klemme = (wert, min, max) => Math.min(max, Math.max(min, wert));
 
 const neuerZustand = () => ({
@@ -28,6 +29,9 @@ const neuerZustand = () => ({
   bestellt: false, kebabGekauft: false, satt: false, fleckAuf: null,
   vorbeiGesagt: [], murmelt: null, // Stammgast, der gerade nebenbei redet
   platsch: null, arschbomben: 0, kassaAuf: false, kassaSeit: 0,
+  beiMargit: false, margitGang: null, margitWinkt: false, margitTrinktSeit: null, margitErklaert: false, margitKuehlAuf: false,
+  bananeGenommen: false, milchGenommen: false, pulverGenommen: false,
+  mixerGanz: false, imMixer: [], mixtSeit: null, shakeFertig: false, shakeGetrunken: false,
   redet: null, // Nebenfigur, die gerade spricht
 });
 
@@ -54,7 +58,33 @@ function zeigeVerben() {
   for (const knopf of verbFeld.children) knopf.setAttribute("aria-pressed", String(knopf.dataset.verb === verb));
 }
 
+// Mehr als drei Reihen: Pfeile zum Blättern, damit das Pult nicht wächst
+const pfeile = document.createElement("div");
+pfeile.className = "mg-pfeile";
+for (const [text, name, richtung] of [["▲", "Inventar zurückblättern", -1], ["▼", "Inventar weiterblättern", 1]]) {
+  const knopf = document.createElement("button");
+  knopf.type = "button";
+  knopf.textContent = text;
+  knopf.setAttribute("aria-label", name);
+  knopf.addEventListener("click", () => {
+    letzteAktion = performance.now();
+    inventarFeld.scrollTop += richtung * 88;
+  });
+  pfeile.append(knopf);
+}
+inventarFeld.after(pfeile);
+inventarFeld.addEventListener("scroll", zeigePfeile);
+
+function zeigePfeile() {
+  const rest = inventarFeld.scrollHeight - inventarFeld.clientHeight;
+  pfeile.hidden = rest < 8;
+  inventarFeld.classList.toggle("mg-voll", rest >= 8);
+  pfeile.firstChild.disabled = inventarFeld.scrollTop < 8;
+  pfeile.lastChild.disabled = inventarFeld.scrollTop > rest - 8;
+}
+
 function zeigeInventar() {
+  const stelle = inventarFeld.scrollTop;
   inventarFeld.replaceChildren();
   if (!inventar.length) {
     const leer = document.createElement("p");
@@ -69,6 +99,8 @@ function zeigeInventar() {
     knopf.addEventListener("click", () => inventarKlick(id));
     inventarFeld.append(knopf);
   }
+  inventarFeld.scrollTop = stelle;
+  zeigePfeile();
 }
 
 function waehleVerb(id) {
@@ -167,6 +199,7 @@ async function blinken() {
 
 // Fragt im Tesla nach dem Ziel; null = doch nicht wegfahren
 function waehleFahrziel() {
+  fahrtKarte.querySelector(".mg-leise").textContent = raum.ohneAuto ? "Noch dableiben" : "Aussteigen";
   fahrtKarte.hidden = false;
   fahrtKarte.querySelector("button").focus({ preventScroll: true });
   return new Promise((weiter) => {
@@ -187,14 +220,16 @@ async function losfahren() {
 }
 
 async function fahre(name, x, y) {
-  await losfahren();
+  const mitAuto = !RAEUME[name].ohneAuto; // sonst parkt er draußen und steht gleich in der Wohnung
+  if (!raum.ohneAuto) await losfahren();
   await blendeZu(1);
   Object.assign(held, { x, y, blick: "vorne", strecke: 0 });
   s.teslaFaehrtSeit = null;
-  s.teslaKommtSeit = performance.now();
+  s.teslaKommtSeit = mitAuto ? performance.now() : null;
+  held.versteckt = mitAuto;
   betritt(name);
   await blendeZu(0);
-  await warte(ANKUNFT);
+  if (mitAuto) await warte(ANKUNFT);
   s.teslaKommtSeit = null;
   held.versteckt = false;
 }
@@ -216,6 +251,14 @@ async function essen(was = "essen") {
   await kurzePause(ESSZEIT);
   held.isstSeit = null;
   if (was === "essen") s.fleckAuf = s.kleidung; // der Fleck bleibt auf diesem Gewand
+}
+
+const MIXZEIT = 2800;
+async function mixen() {
+  s.mixtSeit = performance.now();
+  spieleMixer(MIXZEIT / 1000);
+  await warte(MIXZEIT);
+  s.mixtSeit = null;
 }
 
 // Ein paar Sekunden aufs Handy schauen, per Klick überspringbar
@@ -257,6 +300,7 @@ async function zappeln(text) {
 function gib(id) {
   if (!inventar.includes(id)) inventar.push(id);
   zeigeInventar();
+  inventarFeld.scrollTop = inventarFeld.scrollHeight; // das Neue ist gleich zu sehen
 }
 
 // Führt ihn abseits des Bodens einen Weg entlang (Leiter, Brett, Rutsche, Sprung)
@@ -310,7 +354,7 @@ function weiterspielen() {
   held.blick = "vorne";
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, bahn, eintauchen, geh: geheZu, warte, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, mixen, klack: spieleKlack, bahn, eintauchen, geh: geheZu, warte, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -334,7 +378,7 @@ async function spieleAb(reaktion, ersatzVerb) {
 async function handle(dingId, verbId, mitDing) {
   const meineRunde = runde;
   const ding = raum.dinge[dingId];
-  if (!(await geheZu(...ding.ziel)) || meineRunde !== runde) return;
+  if (!(await geheZu(...(typeof ding.ziel === "function" ? ding.ziel() : ding.ziel))) || meineRunde !== runde) return;
   await nebenbei;
   if (meineRunde !== runde) return;
   held.blick = ding.blick;
@@ -422,7 +466,7 @@ function buehnenKlick(ereignis, erzwungenesVerb) {
   const id = dingBei(x, y, finger && y < raum.boden.oben - 5 ? 9 : 0);
   const v = erzwungenesVerb ?? verb;
   // Er selbst zählt nur, wenn man nicht gerade etwas hinter ihm benutzen will
-  if (trifftHeld(x, y) && !(id === "tuer" && s.tuerOffen)) {
+  if (trifftHeld(x, y) && !(id === "tuer" && s.tuerOffen) && id !== "wohnungstuer") {
     if (v === "gehe") return eigenerSpruch(POSE_SPRUECHE[naechsterSpruch++ % POSE_SPRUECHE.length], true);
     if (!id) {
       waehleVerb("gehe");
@@ -666,6 +710,7 @@ function passeGroesseAn() {
   canvas.width = sichtBreite;
   canvas.height = raum.hoehe;
   kameraX = kameraZiel();
+  zeigePfeile();
 }
 
 /* ---------- Start ---------- */

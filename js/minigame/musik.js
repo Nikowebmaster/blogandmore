@@ -164,6 +164,31 @@ export function spieleKlack() {
   for (const [n, hoehe] of [2100, 1700, 2400].entries()) trommel(anlage, ton.currentTime + 0.01 + n * 0.07, hoehe, hoehe * 0.6, 0.05, 0.3);
 }
 
+/** Der Mixer: Motor läuft hoch, brummt und läuft wieder aus. */
+export function spieleMixer(dauer) {
+  if (!ton) return;
+  const wann = ton.currentTime + 0.02, laut = ton.createGain(), sieb = ton.createBiquadFilter();
+  laut.gain.setValueAtTime(0.0001, wann);
+  laut.gain.linearRampToValueAtTime(0.16, wann + 0.25);
+  laut.gain.setValueAtTime(0.16, wann + dauer - 0.4);
+  laut.gain.linearRampToValueAtTime(0.0001, wann + dauer);
+  sieb.type = "lowpass";
+  sieb.frequency.value = 1500;
+  sieb.connect(laut).connect(anlage.summe);
+  for (const [art, hoehe] of [["sawtooth", 118], ["square", 236.5]]) {
+    const motor = ton.createOscillator();
+    motor.type = art;
+    motor.frequency.setValueAtTime(hoehe * 0.4, wann);
+    motor.frequency.exponentialRampToValueAtTime(hoehe, wann + 0.4);
+    motor.frequency.setValueAtTime(hoehe, wann + dauer - 0.4);
+    motor.frequency.exponentialRampToValueAtTime(hoehe * 0.4, wann + dauer);
+    motor.connect(sieb);
+    motor.start(wann);
+    motor.stop(wann + dauer);
+  }
+  for (let t = 0.2; t < dauer - 0.4; t += 0.09) zisch(anlage, wann + t, 0.09, 0.06, 1400);
+}
+
 /** Ins Wasser: ein dumpfer Schlag und viel Rauschen. */
 export function spielePlatsch(gross) {
   if (!ton) return;

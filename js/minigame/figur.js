@@ -390,6 +390,17 @@ function zeitvertreibArm(p, x, oben, was) {
     uhr(p, hx + 5, hy + 1);
     p.rect("#ffd84a", hx - 3, hy - 1, 5, 2);
     p.rect(HAUT, hx + 1, hy - 1, 5, 4);
+  } else if (was.startsWith("shake")) { // Glas an den Mund, der Shake wird weniger
+    const gy = was[5] === "1" ? oben + 6 : oben - 6, voll = 9 - Number(was[6]) * 3;
+    p.linie(kleid.arm, sx, sy, x + 15, oben + 9, 5);
+    p.linie(kleid.armDunkel, x + 15, oben + 9, x + 7, gy + 5, 4);
+    kurzarm(p, sx, sy, x + 15, oben + 9);
+    uhr(p, x + 9, gy + 3);
+    p.rect("#1b1524", x - 3, gy - 2, 9, 14);
+    p.rect("#d8ecf4", x - 2, gy - 1, 7, 12);
+    if (voll > 0) p.rect("#f4d59a", x - 2, gy + 11 - voll, 7, voll), p.rect("#fff2d0", x - 2, gy + 11 - voll, 7, 1);
+    p.rect("#ffffff", x - 2, gy - 1, 1, 11);
+    p.rect(HAUT, x + 3, gy + 3, 5, 5);
   } else if (was.startsWith("essen")) { // Kebab zum Mund führen und abbeißen
     const d = was[5] === "1" ? 8 : 0, bissen = Number(was[6]); // d: abgesetzt zum Kauen
     const b = 13 - bissen * 2, links = x - 6 + bissen, h = 6 - bissen; // wird mit jedem Bissen kleiner
