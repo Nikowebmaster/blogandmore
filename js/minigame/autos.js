@@ -252,8 +252,11 @@ export function autoBild(modell, { stufe = 0, licht = false, nachLinks = false }
   return fertig.get(schluessel);
 }
 
-/** Der Tesla blinkt beim Aufsperren, fährt über die Straße nach links davon und kommt von rechts an. */
-export function zeichneTesla(ctx, s, zeit, x, y) {
+/**
+ * Der Tesla blinkt beim Aufsperren, fährt über die Straße nach links davon und kommt von rechts an.
+ * vonLinks: Parkplatz ohne Durchfahrt, er kommt von links und schiebt wieder zurück hinaus.
+ */
+export function zeichneTesla(ctx, s, zeit, x, y, { vonLinks = false } = {}) {
   const blinkt = s.teslaBlinkt && Math.floor(zeit / 220) % 2 === 0;
   let weg = 0, spur = 0; // spur: 0 = geparkt, 1 = auf der Fahrbahn
   if (s.teslaFaehrtSeit !== null) {
@@ -262,11 +265,11 @@ export function zeichneTesla(ctx, s, zeit, x, y) {
     spur = Math.min(1, t * 1.6);
   } else if (s.teslaKommtSeit !== null) {
     const rest = 1 - Math.min(1, Math.max(0, zeit - s.teslaKommtSeit) / ANKUNFT);
-    weg = rest ** 2 * 420;
+    weg = rest ** 2 * (vonLinks ? -420 : 420);
     spur = Math.min(1, rest * 1.8);
   }
   if (weg < -700) return;
   const stufe = (Math.floor(weg / 3) % 4 + 4) % 4;
-  ctx.drawImage(autoBild("tesla", { stufe, licht: blinkt || spur > 0, nachLinks: true }), Math.round(x + weg), Math.round(y + spur * 38));
+  ctx.drawImage(autoBild("tesla", { stufe, licht: blinkt || spur > 0, nachLinks: !vonLinks }), Math.round(x + weg), Math.round(y + spur * (vonLinks ? 12 : 38)));
 }
 export const ANKUNFT = 1700; // Millisekunden

@@ -30,6 +30,13 @@ export const GEGENSTAENDE = {
       await g.sag("So, satt bin ich. Jetzt kann ich zu Margit. Ihr Mixer ist kaputt.");
     },
   },
+  pommes: {
+    name: "Pommes", schau: "Goldgelb und viel zu heiß. Für mich? Oder für wen anderen?",
+    selbst: async (g) => {
+      g.verbrauche("pommes");
+      await g.sag("Mmmh. Weg sind sie.");
+    },
+  },
   rucksack: { name: "Rucksack", schau: "Jause, Pflaster, Ladekabel. Ich bin bereit für alles." },
 };
 
@@ -201,8 +208,9 @@ const einsteigen = async (g) => {
     return g.sag(g.s.satt ? "Schon wieder da. Der Magen denkt mit." : "Mmmh, wie das duftet. Mein Magen knurrt schon im Takt.");
   }
   if (ziel === "freibad") {
-    if (g.s.kleidung !== "bade") return g.sag("Ins Freibad ohne Badehose? Die hängt daheim im Kasten.");
-    return g.sag(g.s.satt ? "Mit vollem Bauch soll man nicht schwimmen. Eine Stunde warten, hat es immer geheißen." : "Zuerst essen, dann schwimmen. Oder war das umgekehrt?");
+    if (hier === "freibad") return g.sag("Da bin ich schon. Man riecht das Chlor.");
+    await g.fahre("freibad", 120, 262);
+    return g.sag(g.s.kleidung === "bade" ? "Sommer, Sonne, Chlorgeruch. Herrlich!" : "Herrlich! Nur die Badehose hängt noch daheim im Kasten.");
   }
   if (ziel === "margit") {
     if (!g.s.satt) return g.sag("Zu Margit? Mit leerem Magen repariere ich keinen Mixer. Zuerst essen.");
@@ -257,6 +265,70 @@ const stammgaeste = async (g) => {
   await g.sag("Meiner braucht gar keinen Liter.");
   await g.sag("... Aber der X6 ist schöner.", "duenn");
   await g.sag(g.s.satt ? "Beim Kebab habt ihr jedenfalls recht." : "Beim Kebab glaub ich euch das sofort.");
+};
+
+/* ---------- Freibad ---------- */
+
+const ohneBadehose = (g) => g.s.kleidung !== "bade" && g.sag("In dem Gewand geh ich nicht ins Wasser. Die Badehose hängt daheim im Kasten.");
+
+const rutschen = async (g) => {
+  if (g.s.kleidung !== "bade") return ohneBadehose(g);
+  await g.bahn("rutscheHinauf");
+  await g.sag("Bahn frei!");
+  await g.bahn("rutscheHinunter");
+  await g.eintauchen(0.9, 1096, 258);
+  await g.pose("Noch einmal! Noch einmal!");
+};
+
+const vomDreier = async (g) => {
+  if (g.s.kleidung !== "bade") return ohneBadehose(g);
+  await g.bahn("dreierHinauf");
+  await g.sag("Drei Meter. Das mach ich mit links.");
+  await g.bahn("dreierSprung");
+  await g.eintauchen(1.5, 1096, 258);
+  await g.pose("Arschbombe! Das halbe Becken ist leer.");
+};
+
+const vomFuenfer = async (g) => {
+  if (g.s.kleidung !== "bade") return ohneBadehose(g);
+  await g.bahn("fuenferHinauf");
+  if (!g.s.vomFuenfer) await g.sag("Uiuiui. Von unten hat das viel niedriger ausgeschaut.");
+  await g.sag("Turbo Boost!");
+  await g.bahn("fuenferSprung");
+  await g.eintauchen(1, 1096, 258);
+  g.s.vomFuenfer = true;
+  await g.pose("Ein Köpfler vom Fünfer! Hat das wer gesehen?");
+};
+
+const damenReden = async (g) => {
+  await g.sag("Servus, die Damen! Ist die Sonne stark genug?");
+  await g.sag("Stark genug. Du stehst nur gerade davor.", "blonde");
+  await g.sag("Oh. Pardon.");
+  if (!g.s.vomFuenfer) {
+    await g.sag("Wenn du vom Fünfer springst, schauen wir vielleicht zu.", "bruenette");
+    return g.sag("Vom Fünfer? Kein Problem. Glaub ich.");
+  }
+  await g.sag("Warst du das vorhin am Fünfer? Acht Punkte!", "bruenette");
+  await g.sag("Nur acht?");
+  await g.sag("Zwei Punkte Abzug. Wir sind nass geworden.", "blonde");
+};
+
+const pommesBestellen = async (g) => {
+  if (g.hat("pommes")) return g.sag("Zuerst ess ich die eine Portion auf.");
+  await g.sag("Eine Portion Pommes, bitte. Nehmen Sie auch nur Bargeld?");
+  await g.sag("Aber geh! Handy hinhalten, piep, fertig.", "pommesfrau");
+  await g.greif();
+  g.gib("pommes");
+  await g.sag("Na also, es geht ja. Das erzähl ich dem Kebabmann.");
+};
+
+const pommesSchenken = async (g) => {
+  await g.greif();
+  g.verbrauche("pommes");
+  g.s.damenGefuettert = true;
+  await g.sag("Pommes für die Damen!");
+  await g.sag("Oh, danke! Endlich einer, der mitdenkt.", "bruenette");
+  await g.sag("Aber stell dich bitte nicht wieder in die Sonne.", "blonde");
 };
 
 /* ---------- Marco ---------- */
@@ -366,7 +438,7 @@ export const REAKTIONEN = {
   },
   freibad: {
     schau: ["Im Freibad ist was los! Auf der Rutsche stehen sie Schlange.", "Und die Wiese ist voll. Kein Platz mehr für mein Handtuch."],
-    gehe: (g) => g.sag(g.s.kleidung === "bade" ? "Angezogen wär ich ja richtig. Aber zuerst kommt der Tesla." : "In dem Gewand? Die Badehose hängt oben im Kasten."),
+    gehe: (g) => g.sag(g.s.kleidung === "bade" ? "Angezogen wär ich ja richtig. Aber da fahr ich mit dem Tesla vor." : "In dem Gewand? Die Badehose hängt oben im Kasten."),
     rede: "Heee, ist das Wasser warm? ... Zu laut dort, die hören mich nicht.",
   },
   brauerei: { schau: ["Die Brauerei. Wenn der Wind passt, riecht man das Malz bis ins Schlafzimmer.", "Der Wind passt oft."], gehe: "Zu Fuß übers Feld? Ich hab einen Tesla." },
@@ -415,6 +487,19 @@ export const REAKTIONEN = {
     oeffne: "Nicht mein Auto. Und nicht mein Stil.", benutze: "Nicht mein Auto. Und nicht mein Stil.",
     druecke: "Noch tiefer geht der nicht.", rede: "Na, wie ist die Luft da unten?",
   },
+  dreier: { schau: "Das Dreimeterbrett. Zum Aufwärmen.", benutze: vomDreier, gehe: vomDreier, druecke: "Es wippt. Gutes Zeichen. Oder schlechtes." },
+  fuenfer: { schau: (g) => g.sag(g.s.vomFuenfer ? "Der Fünfer. Den hab ich bezwungen." : "Der Fünfer. Da oben ist die Luft schon dünner."), benutze: vomFuenfer, gehe: vomFuenfer, rede: "Du machst mir keine Angst. Ein bisserl vielleicht." },
+  sprungturm: { schau: "Der Sprungturm. Unten drei Meter, oben fünf.", benutze: vomDreier },
+  rutsche: { schau: "Die Rutsche! Offiziell für Kinder. Aber wer kontrolliert das schon?", benutze: rutschen, gehe: rutschen },
+  schwimmer: {
+    schau: "Das Becken. Angenehme 24 Grad, sagen die, die schon drin sind.", rede: "Ist es kalt? ... Alle sagen Nein und zittern.",
+    gehe: "Über die Leiter? Ich geh doch nicht wie ein Pensionist hinein. Ich spring!", benutze: "Ich spring lieber vom Turm. Oder ich rutsche.",
+  },
+  liegewiese: { schau: "Die Liegewiese. Um zehn in der Früh liegt da schon auf jedem Fleck ein Handtuch.", nimm: "Die Wiese gehört allen. Und den Ameisen.", benutze: "Kein Platz mehr frei. Ich hätt mein Handtuch gestern hinlegen sollen." },
+  damen: { schau: "Zwei Damen in der Sonne. Sehr entspannt, sehr elegant. Ich zieh einmal den Bauch ein.", rede: damenReden, benutze: "Frag ich lieber höflich.", nimm: "Also bitte! Man redet miteinander." },
+  pommesfrau: { schau: "Sie hat die Fritteuse im Griff. Und die Warteschlange auch.", rede: pommesBestellen, benutze: pommesBestellen },
+  pommestheke: { schau: "Die Pommestheke. Das Herz von jedem Freibad.", rede: pommesBestellen, benutze: pommesBestellen, nimm: "Eine Portion reicht mir." },
+  kassa: { schau: ["Eintritt fünf Euro.", "Nach fünf Uhr sitzt da keiner mehr. Ich bin also ganz legal da."], rede: "Hallo? ... Schon Feierabend.", benutze: "Schon geschlossen. Der Eintritt ist heute geschenkt." },
   behindertenschild: { schau: ["Ein Behindertenparkplatz. Und wer steht drauf? Der X6.", "Tief ist er ja, aber das zählt nicht als Ausweis."], nimm: "Das Schild bleibt. Der X6 sollte weg." },
   parkschild: { schau: "Parkplatz. Um die Zeit sogar gratis." },
   seitengasse: { schau: "Eine Seitengasse. Führt zu anderen Kebabständen, aber wozu?", gehe: "Da war ich schon. Da gibt's kein Kebab." },
@@ -589,7 +674,18 @@ KOMBINATIONEN.steinchen = {
   x6: "Lieber nicht. Den Besitzer will ich nicht kennenlernen.",
   zimmerfenster: "Da ist ja keiner daheim. Ich steh ja hier.",
 };
+KOMBINATIONEN.pommes = {
+  damen: pommesSchenken,
+  schwimmer: "Pommes ins Becken? Dann gibt's Ärger mit dem Bademeister.",
+  kebabmann: "Dem Kebabmann fremde Pommes zeigen? Das wär unhöflich.",
+  tesla: "Fettfinger im Tesla? Niemals.",
+};
 KOMBINATIONEN.geld = {
+  pommesfrau: async (g) => {
+    await g.sag("Einen Fünfziger kann ich nicht wechseln. Nimm das Handy!", "pommesfrau");
+    await g.sag("Verkehrte Welt.");
+  },
+  damen: "Geld herzeigen macht keinen guten Eindruck.",
   kebabmann: zahlen,
   tesla: "Der ist schon bezahlt.",
   audi: "Der kostet ein bisserl mehr.",
@@ -609,6 +705,10 @@ KOMBINATIONEN.messer = {
   bett: "Brösel hätten wir ja. Fehlt nur noch die Butter.",
 };
 KOMBINATIONEN.handy = {
+  pommesfrau: pommesBestellen,
+  pommestheke: pommesBestellen,
+  schwimmer: "Das Handy ins Wasser? Dann steht der Tesla für immer da.",
+  damen: "Nach der Nummer fragen? Zuerst ein Sprung vom Fünfer, dann schauen wir weiter.",
   kebabmann: async (g) => {
     await g.sag("Mit dem Handy zahlen geht nicht. Nur bar. Wegen der Steuern.", "kebabmann");
     await bargeldSuchen(g);

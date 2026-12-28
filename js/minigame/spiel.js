@@ -3,8 +3,9 @@ import { figurBild, liegendBild, FUSS_X, FUSS_Y, GEHBILDER } from "./figur.js";
 import { HUEGEL, ZIMMER } from "./raum.js";
 import { STRASSE, WURF } from "./strasse.js";
 import { KEBAB } from "./kebab.js";
+import { FREIBAD } from "./freibad.js";
 import { ANKUNFT } from "./autos.js";
-import { SCANNER_DAUER, schalteMusik, spieleKlack, spieleScanner, wecke } from "./musik.js";
+import { SCANNER_DAUER, schalteMusik, spieleKlack, spielePlatsch, spieleScanner, wecke } from "./musik.js";
 import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, SELBST_FLECK, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
@@ -12,7 +13,7 @@ const canvas = $("mg-bild"), buehne = $("mg-buehne"), sprache = $("mg-sprache");
 const satz = $("mg-satz"), verbFeld = $("mg-verben"), inventarFeld = $("mg-inventar"), endeKarte = $("mg-ende"), fahrtKarte = $("mg-fahrt"), gemurmel = $("mg-gemurmel");
 const ctx = canvas.getContext("2d");
 
-const RAEUME = { zimmer: ZIMMER, strasse: STRASSE, kebab: KEBAB };
+const RAEUME = { zimmer: ZIMMER, strasse: STRASSE, kebab: KEBAB, freibad: FREIBAD };
 const klemme = (wert, min, max) => Math.min(max, Math.max(min, wert));
 
 const neuerZustand = () => ({
@@ -26,6 +27,7 @@ const neuerZustand = () => ({
   marcoDa: false, marcoWinkt: false, marcoGeweckt: false,
   bestellt: false, kebabGekauft: false, satt: false, fleckAuf: null,
   vorbeiGesagt: false, murmelt: null, // Stammgast, der gerade nebenbei redet
+  platsch: null, kannSpringen: false, vomFuenfer: false, damenGefuettert: false,
   redet: null, // Nebenfigur, die gerade spricht
 });
 
@@ -256,6 +258,38 @@ function gib(id) {
   zeigeInventar();
 }
 
+// Führt ihn abseits des Bodens einen Weg entlang (Leiter, Brett, Rutsche, Sprung)
+async function bahn(name) {
+  const meineRunde = runde;
+  held.luft = true;
+  for (const punkt of raum.wege[name]) {
+    const { x, y, ms, blick, drehung = 0, bogen = 0 } = punkt;
+    const von = { x: held.x, y: held.y, drehung: held.drehung }, seit = performance.now();
+    held.blick = blick;
+    for (let t = 0; t < 1;) {
+      await new Promise(requestAnimationFrame);
+      if (meineRunde !== runde) return;
+      t = Math.min(1, (performance.now() - seit) / ms);
+      const vorherX = held.x, vorherY = held.y;
+      held.x = von.x + (x - von.x) * t;
+      held.y = von.y + (y - von.y) * t - bogen * 4 * t * (1 - t);
+      held.drehung = von.drehung + (drehung - von.drehung) * t;
+      held.strecke += Math.hypot(held.x - vorherX, held.y - vorherY);
+    }
+  }
+}
+
+// Eintauchen, kurz weg sein und am Beckenrand wieder herauskommen
+async function eintauchen(gross, x, y) {
+  s.platsch = { seit: performance.now(), x: held.x, y: held.y - 22, gross };
+  spielePlatsch(gross);
+  held.versteckt = true;
+  await warte(1500);
+  s.platsch = null;
+  if (s.fleckAuf === "bade") s.fleckAuf = null; // die Sauce ist abgewaschen
+  Object.assign(held, { x, y, blick: "vorne", drehung: 0, strecke: 0, luft: false, versteckt: false });
+}
+
 function verbrauche(id) {
   inventar = inventar.filter((i) => i !== id);
   zeigeInventar();
@@ -274,7 +308,7 @@ function weiterspielen() {
   held.blick = "vorne";
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, bahn, eintauchen, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -386,6 +420,11 @@ function buehnenKlick(ereignis, erzwungenesVerb) {
   const v = erzwungenesVerb ?? verb;
   // Er selbst zählt nur, wenn man nicht gerade etwas hinter ihm benutzen will
   if (trifftHeld(x, y) && !(id === "tuer" && s.tuerOffen)) {
+    const selbst = v === "benutze" && erstes && GEGENSTAENDE[erstes].selbst; // Gegenstand an sich selbst benutzen
+    if (selbst) {
+      waehleVerb("gehe");
+      return erlebe(selbst);
+    }
     if (v === "gehe") return eigenerSpruch(POSE_SPRUECHE[naechsterSpruch++ % POSE_SPRUECHE.length], true);
     if (!id) {
       waehleVerb("gehe");
@@ -582,24 +621,33 @@ function zeichneBild(zeit) {
     return;
   }
   if (held.versteckt) return;
-  ctx.fillStyle = "rgba(30, 16, 24, 0.35)";
-  ctx.fillRect(fx - 13, fy, 27, 2);
-  ctx.fillRect(fx - 9, fy + 2, 19, 1);
+  if (!held.luft) {
+    ctx.fillStyle = "rgba(30, 16, 24, 0.35)";
+    ctx.fillRect(fx - 13, fy, 27, 2);
+    ctx.fillRect(fx - 9, fy + 2, 19, 1);
+  }
   const stolpert = held.stolpertSeit !== null;
   const figur = beleuchtet(figurBild({
     // Mit dem Rücken zu uns sieht man keinen Mund: beim Reden umdrehen
     blick: held.spricht && held.blick === "hinten" ? "vorne" : held.blick,
-    gehbild: ziel && !held.haelt ? Math.floor(held.strecke / 5) % GEHBILDER : null,
+    gehbild: (ziel && !held.haelt) || (held.luft && !held.drehung) ? Math.floor(held.strecke / 5) % GEHBILDER : null,
     spricht: held.spricht && Math.floor(zeit / 130) % 2 === 0,
     blinzelt: zeit % 3700 < 130,
     greift: held.greift || stolpert,
-    rucksack: s.rucksack,
+    rucksack: s.rucksack && !held.luft, // der bleibt am Beckenrand
     pose: held.pose && !ziel ? Math.floor(zeit / 220) % 2 : null,
     zeitvertreib: vertreib,
     fleck: held.isstSeit !== null ? bissen(zeit) : s.fleckAuf === s.kleidung ? 3 : 0,
     kleidung: s.kleidung,
   }));
-  if (stolpert) { // kurz nach vorne kippen und wieder fangen
+  if (held.drehung) { // im Sprung oder auf der Rutsche, gedreht um die Körpermitte
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(fx, fy - 38);
+    ctx.rotate(held.drehung);
+    ctx.drawImage(figur, -FUSS_X, 38 - FUSS_Y);
+    ctx.restore();
+  } else if (stolpert) { // kurz nach vorne kippen und wieder fangen
     const t = klemme((zeit - held.stolpertSeit) / STOLPERZEIT, 0, 1);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -626,7 +674,7 @@ function passeGroesseAn() {
 async function neustart() {
   const meineRunde = ++runde;
   s = neuerZustand();
-  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, isstSeit: null, versteckt: false };
+  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, isstSeit: null, versteckt: false, luft: false, drehung: 0 };
   blende = 0;
   betritt("zimmer");
   musik(false);

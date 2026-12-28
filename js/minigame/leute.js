@@ -56,6 +56,20 @@ const LEUTE = {
   },
 };
 
+LEUTE.pommesfrau = {
+  farben: { h: "#8a4a26", s: "#efbd98", S: "#c98a66", l: "#fad4b4", B: "#6b3a1e", e: "#fff6ea", b: "#3a7a4a", n: "#dc9c7c", L: "#c4505a" },
+  hemd: "#2f7fb8", hemdDunkel: "#1f5f98",
+  drueber(p, x, y) {
+    p.rect("#8a4a26", x - 9, y + 5, 2, 12); // lange Haare
+    p.rect("#8a4a26", x + 7, y + 5, 2, 12);
+    p.rect("#fff8ea", x - 8, y - 3, 16, 5); // Haube
+    p.rect("#f2b134", x - 8, y + 1, 16, 1);
+    p.rect("#fff8ea", x - 7, y + 24, 14, 30); // Schürze
+    p.rect("#fff8ea", x - 7, y + 20, 2, 5);
+    p.rect("#fff8ea", x + 5, y + 20, 2, 5);
+  },
+};
+
 /** x = Mitte, y = Oberkante des Kopfes, bis = untere Kante (dahinter verschwindet die Figur). */
 export function zeichneMensch(ctx, p, wer, x, y, bis, { spricht = false, blinzelt = false, winkt = null } = {}) {
   const { farben, hemd, hemdDunkel, drueber, breit = 0, streifen = false } = LEUTE[wer];

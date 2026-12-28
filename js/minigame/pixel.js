@@ -16,6 +16,7 @@ export const BUCHSTABEN = {
   E: ["xxx", "x..", "xx.", "x..", "xxx"], C: ["xxx", "x..", "x..", "x..", "xxx"],
   S: ["xxx", "x..", "xxx", "..x", "xxx"],
   A: ["xxx", "x.x", "xxx", "x.x", "x.x"], B: ["xx.", "x.x", "xx.", "x.x", "xx."],
+  3: ["xxx", "..x", ".xx", "..x", "xxx"],
   W: ["x...x", "x...x", "x.x.x", "xx.xx", "x...x"],
   L: ["x..", "x..", "x..", "x..", "xxx"], P: ["xx.", "x.x", "xx.", "x..", "x.."], " ": ["..", "..", "..", "..", ".."],
   F: ["xxx", "x..", "xx.", "x..", "x.."],

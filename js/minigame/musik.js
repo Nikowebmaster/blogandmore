@@ -109,7 +109,7 @@ export function spieleSchritt(a, nummer, wann) {
   }
 }
 
-const WISCHER = 2, WISCHER_DAUER = 1;
+const WISCHER = 2, WISCHER_DAUER = 0.8;
 export const SCANNER_DAUER = WISCHER * WISCHER_DAUER; // Sekunden
 
 /** Aufsperrgeräusch: ein Hauch, der wie ein Lauflicht einmal hin und einmal zurück wischt. */
@@ -162,6 +162,15 @@ export function spieleScanner() {
 export function spieleKlack() {
   if (!ton) return;
   for (const [n, hoehe] of [2100, 1700, 2400].entries()) trommel(anlage, ton.currentTime + 0.01 + n * 0.07, hoehe, hoehe * 0.6, 0.05, 0.3);
+}
+
+/** Ins Wasser: ein dumpfer Schlag und viel Rauschen. */
+export function spielePlatsch(gross) {
+  if (!ton) return;
+  const wann = ton.currentTime + 0.02;
+  trommel(anlage, wann, 150, 50, 0.3, 0.5 * gross);
+  zisch(anlage, wann, 0.7, 0.35 * gross, 700);
+  zisch(anlage, wann + 0.12, 0.9, 0.18 * gross, 1800);
 }
 
 /** Muss aus einem Klick heraus aufgerufen werden, sonst bleibt der Browser stumm. */
