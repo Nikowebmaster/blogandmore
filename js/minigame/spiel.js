@@ -5,7 +5,7 @@ import { STRASSE, WURF } from "./strasse.js";
 import { KEBAB } from "./kebab.js";
 import { ANKUNFT } from "./autos.js";
 import { SCANNER_DAUER, schalteMusik, spieleKlack, spieleScanner, wecke } from "./musik.js";
-import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
+import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, SELBST_FLECK, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("mg-bild"), buehne = $("mg-buehne"), sprache = $("mg-sprache");
@@ -24,7 +24,7 @@ const neuerZustand = () => ({
   warDraussen: false, ventilOffen: false, teslaOffen: false, teslaBlinkt: false, teslaFaehrtSeit: null, teslaKommtSeit: null,
   ventilWarOffen: false, gelaeutet: false, steinchenGenommen: false, steinFliegtSeit: null,
   marcoDa: false, marcoWinkt: false, marcoGeweckt: false,
-  bestellt: false, kebabGekauft: false, satt: false,
+  bestellt: false, kebabGekauft: false, satt: false, fleckAuf: null,
   redet: null, // Nebenfigur, die gerade spricht
 });
 
@@ -199,10 +199,14 @@ async function werfen() {
   spieleKlack();
 }
 
+// Vier Bissen, der Kebab wird kleiner und die Sauce tropft aufs Gewand
+const ESSZEIT = 5600;
+const bissen = (zeit) => Math.min(3, Math.floor(((zeit - held.isstSeit) / ESSZEIT) * 4));
 async function essen() {
   held.isstSeit = performance.now();
-  await kurzePause(3200);
+  await kurzePause(ESSZEIT);
   held.isstSeit = null;
+  s.fleckAuf = s.kleidung; // der Fleck bleibt auf diesem Gewand
 }
 
 // Ein paar Sekunden aufs Handy schauen, per Klick überspringbar
@@ -377,7 +381,7 @@ function buehnenKlick(ereignis, erzwungenesVerb) {
     if (v === "gehe") return eigenerSpruch(POSE_SPRUECHE[naechsterSpruch++ % POSE_SPRUECHE.length], true);
     if (!id) {
       waehleVerb("gehe");
-      return eigenerSpruch(SELBST);
+      return eigenerSpruch(s.fleckAuf === s.kleidung ? SELBST_FLECK : SELBST);
     }
   }
   if (!id || (raum.dinge[id].amBoden && v === "gehe")) {
@@ -514,7 +518,7 @@ function zeichneBild(zeit) {
   vorher = zeit;
   // Solange etwas passiert, beginnt die Wartezeit immer wieder von vorne
   if (beschaeftigt || ziel || gespraech) letzteAktion = zeit;
-  const vertreib = held.isstSeit !== null ? (Math.floor((zeit - held.isstSeit) / 380) % 2 ? "essen1" : "essen0") : held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
+  const vertreib = held.isstSeit !== null ? `essen${Math.floor((zeit - held.isstSeit) / 350) % 2}${bissen(zeit)}` : held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
   if (vertreib) held.blick = "vorne";
   bewege(dt);
   kameraX += (kameraZiel() - kameraX) * Math.min(1, dt * 5);
@@ -546,6 +550,7 @@ function zeichneBild(zeit) {
     rucksack: s.rucksack,
     pose: held.pose && !ziel ? Math.floor(zeit / 220) % 2 : null,
     zeitvertreib: vertreib,
+    fleck: held.isstSeit !== null ? bissen(zeit) : s.fleckAuf === s.kleidung ? 3 : 0,
     kleidung: s.kleidung,
   }));
   if (stolpert) { // kurz nach vorne kippen und wieder fangen

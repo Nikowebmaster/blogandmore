@@ -25,6 +25,7 @@ export const GEGENSTAENDE = {
       await g.essen();
       g.verbrauche("kebab");
       g.s.satt = true;
+      await g.sag(g.s.kleidung === "bade" ? "Na geh! Alles auf den Bauch getropft. Praktisch, das wasch ich im Freibad ab." : "Na geh! Jetzt hab ich mir das ganze Gewand angepatzt.");
       await g.pose("Mahlzeit! Das war der beste Kebab der Stadt.");
       await g.sag("So, satt bin ich. Jetzt kann ich zu Margit. Ihr Mixer ist kaputt.");
     },
@@ -40,6 +41,7 @@ export const START = [
 
 // Wenn man ihn selbst antippt
 export const POSE_SPRUECHE = ["Läuft bei mir.", "Na, wer ist der Beste?", "Peng, peng!", "Passt, wackelt und hat Luft."];
+export const SELBST_FLECK = "Gut schau ich aus. Bis auf die Kebabflecken.";
 export const SELBST = "Chris MacKracken, das bin ich. Gut schau ich aus, und die Uhr passt auch.";
 
 const STANDARD = {
@@ -383,10 +385,11 @@ export const REAKTIONEN = {
   leuchtschild: { schau: ["IN KEBAB WE TRUST. Dem ist nichts hinzuzufügen.", "Nur der Wackelkontakt gehört einmal repariert."], druecke: "Einmal draufhauen? Hilft beim Fernseher auch." },
   kebabstand: { schau: "Klein, aber oho. Die besten Stände sind immer an einer Ecke.", rede: "Hallo? Ah, der Meister steht im linken Fenster." },
   x6: {
-    schau: ["Ein BMW X6, erste Generation. Schwarz, versteht sich.", "So tief, dass kein Bierdeckel mehr drunterpasst. Und Felgen wie vom Traktor.", "In den hinteren Fenstern kleben Turkish-Airlines-Sticker. Der fliegt wohl gern."],
+    schau: ["Ein BMW X6, erste Generation. Schwarz, versteht sich.", "So tief, dass kein Bierdeckel mehr drunterpasst. Und Felgen wie vom Traktor.", "In den hinteren Fenstern kleben Turkish-Airlines-Sticker. Der fliegt wohl gern.", "Und er steht am Behindertenparkplatz. Ausweis seh ich keinen. Na servas."],
     oeffne: "Nicht mein Auto. Und nicht mein Stil.", benutze: "Nicht mein Auto. Und nicht mein Stil.",
     druecke: "Noch tiefer geht der nicht.", rede: "Na, wie ist die Luft da unten?",
   },
+  behindertenschild: { schau: ["Ein Behindertenparkplatz. Und wer steht drauf? Der X6.", "Tief ist er ja, aber das zählt nicht als Ausweis."], nimm: "Das Schild bleibt. Der X6 sollte weg." },
   parkschild: { schau: "Parkplatz. Um die Zeit sogar gratis." },
   seitengasse: { schau: "Eine Seitengasse. Führt zu anderen Kebabständen, aber wozu?", gehe: "Da war ich schon. Da gibt's kein Kebab." },
   wohnhaeuser: { schau: "Altbau. Hohe Räume, und immer riecht es nach Kebab. Beneidenswert." },

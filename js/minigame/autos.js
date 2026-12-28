@@ -155,89 +155,93 @@ function audi(p, { winkel }) {
   p.rect("#3a3c44", LINKS + 55, BODEN - 8, 78, 3);
 }
 
-// BMW X6 der ersten Generation: hoher, bulliger Aufbau, Coupé-Dach, tiefergelegt auf viel zu großen Felgen
+// BMW X6 der ersten Generation (E71) nach den Werksmaßen, 1 Pixel = 25 mm:
+// 4877 lang, 1690 hoch, Radstand 2933. Tiefergelegt auf viel zu großen Felgen.
 function x6(p, { winkel }) {
   const X = (x) => LINKS + x, Y = (y) => BODEN - y;
-  p.rect("rgba(20, 10, 24, 0.45)", X(2), BODEN, 177, 3);
-  p.vieleck((y) => (BODEN - y < 13 ? "#050508" : BODEN - y < 30 ? "#0e0e14" : "#15151c"), glatt([
-    [6, -7], [1, -13], [0, -30], [1, -42], [4, -49], [1, -52], [13, -54.5], [29, -60], [46, -65], [64, -67.5], [82, -67.5],
-    [97, -65], [111, -58.5], [126, -50.5], [142, -49], [158, -46.5], [170, -43], [177, -38], [180, -31], [180, -12], [175, -7],
+  p.rect("rgba(20, 10, 24, 0.45)", X(3), BODEN, 188, 3);
+  p.vieleck((y) => (BODEN - y < 13 ? "#050508" : BODEN - y < 29 ? "#0e0e14" : "#15151c"), glatt([
+    [8, -7], [2, -12], [0, -20], [0, -31], [3, -37], [4, -44], [1, -48], [7, -50], [17, -53], [35, -59], [54, -64], [73, -66.5], [91, -67],
+    [104, -65], [118, -58.5], [135, -49.5], [150, -49], [166, -47], [179, -44], [188, -40], [192.5, -34], [193.5, -18], [192, -10], [186, -7],
   ]));
-  // Motorhaube und breite Schultern spiegeln den Himmel
-  p.vieleck("#343947", glatt([[127, -49.5], [142, -48], [158, -45.5], [168, -42.5], [150, -43.5], [128, -46]]));
-  p.vieleck("#262a36", glatt([[8, -47], [50, -49], [120, -47.5], [120, -43], [60, -43.5], [10, -41]]));
-  p.linie("#5a6074", X(8), Y(48), X(58), Y(50));
-  p.linie("#5a6074", X(58), Y(50), X(124), Y(48));
-  p.linie("#5a6074", X(42), Y(63), X(66), Y(67));
-  p.linie("#5a6074", X(66), Y(67), X(84), Y(67));
-  p.linie("#444a5c", X(12), Y(38), X(166), Y(37)); // Sicke auf Höhe der Türgriffe
-  p.vieleck("#1f222c", glatt([[60, -24], [126, -24], [124, -17], [62, -17]]));
-  // Seitenfenster, die Dachlinie fällt nach hinten flach ab
-  p.vieleck("#050508", glatt([[18, -51], [32, -58.5], [47, -62.5], [64, -65], [81, -65], [95, -62.5], [108, -56], [118, -49], [86, -49], [46, -50]]));
-  const glas = (y) => (BODEN - y > 57 ? "#3c3f66" : "#2a2844");
-  p.vieleck("#6a6a98", glatt([[89, -63], [95, -61], [105, -56], [114, -50.5], [89, -50.5]]));
-  p.vieleck(glas, glatt([[49, -61.5], [64, -64], [85, -64], [85, -50.5], [49, -51]]));
-  p.vieleck(glas, glatt([[23, -52], [33, -57], [46, -60.5], [46, -51.5]]));
+  // Motorhaube und Schulter spiegeln den Himmel
+  p.vieleck("#343947", glatt([[136, -48.5], [150, -48], [166, -46], [178, -43], [160, -43.5], [136, -45]]));
+  p.vieleck("#262a36", glatt([[8, -46], [40, -47], [90, -47], [130, -46], [130, -42], [60, -41.5], [10, -41]]));
+  p.linie("#5a6074", X(8), Y(46), X(52), Y(46));
+  p.linie("#5a6074", X(52), Y(46), X(132), Y(46));
+  p.linie("#5a6074", X(50), Y(62), X(74), Y(66));
+  p.linie("#5a6074", X(74), Y(66), X(92), Y(66));
+  p.linie("#444a5c", X(20), Y(36), X(176), Y(35)); // Sicke auf Höhe der Türgriffe
+  p.vieleck("#1f222c", glatt([[66, -24], [136, -24], [134, -17], [68, -17]]));
+  // Seitenfenster: hinten hoch auslaufend, vorne unter dem Spiegel
+  p.vieleck("#050508", glatt([[21, -47.5], [36, -55.5], [54, -61], [73, -64], [90, -64.5], [102, -62.5], [115, -56.5], [130, -47], [90, -46], [50, -46]]));
+  const glas = (y) => (BODEN - y > 54 ? "#3c3f66" : "#2a2844");
+  p.vieleck("#6a6a98", glatt([[91, -62.5], [101, -61], [113, -55.5], [125, -48], [91, -47]]));
+  p.vieleck(glas, glatt([[52, -58.5], [72, -62.5], [87, -63], [87, -46], [52, -46.5]]));
+  p.vieleck(glas, glatt([[27, -48.5], [37, -54], [48, -57.5], [48, -47]]));
   // Turkish-Airlines-Aufkleber in den zwei hintersten Fenstern
-  p.wort("TURKISH", "#ffffff", X(55), Y(62));
-  p.wort("AIRLINES", "#ffffff", X(52), Y(56));
-  p.ellipse("#e02030", X(39), Y(55), 4, 3);
-  p.linie("#ffffff", X(36), Y(54), X(40), Y(56));
-  p.linie("#ffffff", X(40), Y(56), X(42), Y(54));
+  p.wort("TURKISH", "#ffffff", X(57), Y(58));
+  p.wort("AIRLINES", "#ffffff", X(54), Y(52));
+  p.ellipse("#e02030", X(41), Y(51), 4, 3);
+  p.linie("#ffffff", X(38), Y(50), X(42), Y(52));
+  p.linie("#ffffff", X(42), Y(52), X(44), Y(50));
   // Türfugen, Griffe, Spiegel
-  p.linie("#050508", X(87), Y(49), X(86), Y(13));
-  p.linie("#050508", X(121), Y(48), X(122), Y(16));
-  p.linie("#050508", X(49), Y(50), X(55), Y(32));
-  for (const x of [58, 94]) p.rect("#7a8098", X(x), Y(41), 12, 2), p.rect("#050508", X(x), Y(39), 12, 1);
-  p.rect("#1c1c24", X(110), Y(55), 12, 8);
-  p.rect("#5a6074", X(110), Y(55), 11, 1);
-  p.rect("#aeb2bd", X(61), Y(13), 64, 2); // Trittbrett
-  p.rect("#5c606a", X(61), Y(11), 64, 1);
+  p.linie("#050508", X(89), Y(45), X(88), Y(12));
+  p.linie("#050508", X(130), Y(46), X(133), Y(30));
+  p.linie("#050508", X(133), Y(30), X(132), Y(12));
+  p.linie("#050508", X(51), Y(46), X(61), Y(27));
+  for (const x of [61, 96]) p.rect("#7a8098", X(x), Y(39), 13, 2), p.rect("#050508", X(x), Y(37), 13, 1);
+  p.vieleck("#1c1c24", glatt([[115, -53], [127, -53], [128, -48], [118, -45], [114, -47]]));
+  p.rect("#5a6074", X(116), Y(53), 10, 1);
+  p.rect("#aeb2bd", X(66), Y(12), 70, 2); // Trittbrett
+  p.rect("#5c606a", X(66), Y(10), 70, 1);
   // Bullige Front: Scheinwerfer, Niere, Schürze mit Nebelleuchte
-  p.vieleck("#dfe8f6", glatt([[158, -40], [169, -40], [177, -35], [176, -31], [165, -33]]));
-  p.rect("#8fa0c0", X(161), Y(39), 6, 1);
-  p.rect("#ffd98a", X(168), Y(37), 3, 3);
-  p.rect("#2b2e38", X(178), Y(34), 3, 12);
-  p.rect("#8d919c", X(178), Y(34), 1, 12);
-  p.rect("#2b2e38", X(166), Y(17), 14, 6);
-  p.rect("#dfe8f6", X(170), Y(16), 4, 3);
+  p.vieleck("#dfe8f6", glatt([[168, -40], [182, -40], [190, -35], [189, -31], [175, -34]]));
+  p.rect("#8fa0c0", X(172), Y(39), 8, 1);
+  p.rect("#ffd98a", X(181), Y(37), 3, 3);
+  p.rect("#2b2e38", X(191), Y(33), 3, 14);
+  p.rect("#8d919c", X(191), Y(33), 1, 14);
+  p.rect("#2b2e38", X(179), Y(17), 14, 6);
+  p.rect("#dfe8f6", X(183), Y(16), 4, 3);
   // Heck: Rückleuchte um die Ecke, Abrisskante, Endrohr
-  p.vieleck("#b3202c", glatt([[1, -46], [17, -45], [19, -41], [8, -38], [0, -37]]));
-  p.rect("#ff8a7a", X(3), Y(44), 12, 1);
-  p.rect("#5a6074", X(1), Y(52), 11, 1);
-  p.rect("#c9ccd6", X(1), Y(11), 8, 3);
-  for (const x of [38, 146]) {
-    for (let y = 8; y < 38; y++) { // ausgestellte Radläufe, unten offen
+  p.vieleck("#b3202c", glatt([[4, -43], [19, -43], [22, -39], [12, -35], [3, -35]]));
+  p.rect("#ff8a7a", X(6), Y(41), 13, 1);
+  p.rect("#5a6074", X(2), Y(48), 9, 1);
+  p.rect("#c9ccd6", X(2), Y(11), 8, 3);
+  for (const x of [43, 159]) {
+    for (let y = 7; y < 37; y++) { // ausgestellte Radläufe, unten offen
       const bogen = (r) => Math.round(Math.sqrt(Math.max(0, r * r - (y - 17) ** 2)));
-      p.rect("#2a2d38", X(x) - bogen(21), Y(y), bogen(21) * 2 + 1, 1);
-      if (y < 36) p.rect("#050508", X(x) - bogen(19), Y(y), bogen(19) * 2 + 1, 1);
+      p.rect("#2a2d38", X(x) - bogen(20), Y(y), bogen(20) * 2 + 1, 1);
+      if (y < 35) p.rect("#050508", X(x) - bogen(18), Y(y), bogen(18) * 2 + 1, 1);
     }
-    p.ellipse("#101016", X(x), Y(17), 17, 17);
-    p.ellipse("#9a9fac", X(x), Y(17), 15, 15); // Felgenrand, kaum noch Reifen
-    p.ellipse("#1a1b22", X(x), Y(17), 13, 13);
-    p.rect("#d0202c", X(x + 3), Y(24), 3, 8);
+    p.ellipse("#101016", X(x), Y(16), 16, 16);
+    p.ellipse("#9a9fac", X(x), Y(16), 14, 14); // Felgenrand, kaum noch Reifen
+    p.ellipse("#1a1b22", X(x), Y(16), 12, 12);
+    p.rect("#d0202c", X(x + 3), Y(23), 3, 8);
     for (let i = 0; i < 5; i++) { // fünf Doppelspeichen in Anthrazit
       const w = winkel + (i / 5) * Math.PI * 2;
       for (const d of [-0.24, 0.24]) {
-        p.linie("#8b909e", X(x) + Math.cos(w) * 3, Y(17) + Math.sin(w) * 3, X(x) + Math.cos(w + d) * 13, Y(17) + Math.sin(w + d) * 13, 2);
+        p.linie("#8b909e", X(x) + Math.cos(w) * 3, Y(16) + Math.sin(w) * 3, X(x) + Math.cos(w + d) * 12, Y(16) + Math.sin(w + d) * 12, 2);
       }
     }
-    p.ellipse("#4a4e5a", X(x), Y(17), 3, 3);
-    p.rect("#f4f6fa", X(x) - 1, Y(18), 2, 2);
+    p.ellipse("#4a4e5a", X(x), Y(16), 3, 3);
+    p.rect("#f4f6fa", X(x) - 1, Y(17), 2, 2);
   }
 }
 
 const MODELLE = { tesla, audi, x6 };
+const BREITER = { x6: 204 }; // Autos, die länger sind als AUTO.breite
 const fertig = new Map();
 
 /** Autobild; stufe dreht die Räder (0 bis 5). */
 export function autoBild(modell, { stufe = 0, licht = false, nachLinks = false } = {}) {
   const schluessel = [modell, stufe, licht, nachLinks].join();
   if (!fertig.has(schluessel)) {
-    const canvas = leinwand(AUTO.breite, AUTO.hoehe);
+    const breite = BREITER[modell] ?? AUTO.breite;
+    const canvas = leinwand(breite, AUTO.hoehe);
     const ctx = canvas.getContext("2d");
     if (nachLinks) {
-      ctx.translate(AUTO.breite, 0);
+      ctx.translate(breite, 0);
       ctx.scale(-1, 1);
       ctx.drawImage(autoBild(modell, { stufe, licht }), 0, 0);
     } else {

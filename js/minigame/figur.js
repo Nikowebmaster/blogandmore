@@ -135,6 +135,14 @@ function uhr(p, x, y, quer = true) {
   p.rect("#f4fff4", x + (quer ? 2 : 1), y + (quer ? 1 : 2));
 }
 
+// Kebabsauce am Gewand, je Bissen kommen drei Kleckse dazu
+const ROT = "#c8321e", SAUCE = "#f3dc9a";
+const FLECKEN = [
+  [ROT, -1, 7, 3, 3], [ROT, 0, 10, 1, 3], [SAUCE, -5, 9, 2, 2],
+  [SAUCE, 1, 12, 3, 2], [ROT, 5, 13, 2, 2], [ROT, -4, 14, 2, 1],
+  [ROT, -2, 16, 4, 3], [SAUCE, -6, 17, 3, 2], [SAUCE, 3, 18, 2, 3],
+];
+
 function kurzarm(p, sx, sy, ex, ey) { // Ärmel bis zur Mitte des Oberarms
   if (!kleid.aermel) return;
   const mx = sx + (ex - sx) * 0.6, my = sy + (ey - sy) * 0.6;
@@ -281,7 +289,7 @@ function armSeite(p, sx, sy, winkel, beuge, vorne, mitUhr) {
   }
 }
 
-function zeichneSeite(p, { gehbild, spricht, blinzelt, greift, rucksack, uhrNah }) {
+function zeichneSeite(p, { gehbild, spricht, blinzelt, greift, rucksack, uhrNah, fleck }) {
   const geht = gehbild !== null;
   const phase = geht ? (gehbild / GEHBILDER) * Math.PI * 2 : 0;
   const a = geht ? beinWinkel(phase) : { winkel: 0.1, knie: 0.05 };
@@ -304,6 +312,7 @@ function zeichneSeite(p, { gehbild, spricht, blinzelt, greift, rucksack, uhrNah 
     p.rect(TASCHE_HELL, x - 14, oben + 12, 6, 1);
     p.linie(TASCHE, x - 4, oben + 1, x + 4, oben + 7, 2);
   }
+  if (fleck) FLECKEN.slice(0, fleck * 3).forEach(([farbe, , dy]) => p.rect(farbe, x + 5, oben + 1 + dy, 2, 2));
   armSeite(p, x, oben + 5, greift ? 1.3 : -schwung, 0.3, true, uhrNah);
   kopf(p, KOPF_SEITE, x - 8, oben - 24, spricht, blinzelt, "seite");
 }
@@ -354,18 +363,24 @@ function poseArm(p, x, oben, seite, bild) {
 function zeitvertreibArm(p, x, oben, was) {
   const sx = x + 10, sy = oben + 5;
   if (was.startsWith("essen")) { // Kebab zum Mund führen und abbeißen
-    const d = was === "essen1" ? 3 : 0;
-    p.linie(kleid.arm, sx, sy, x + 15, oben + 8, 5);
-    p.linie(kleid.armDunkel, x + 15, oben + 8, x + 6, oben + d, 4);
-    kurzarm(p, sx, sy, x + 15, oben + 8);
-    uhr(p, x + 8, oben + 1 + d);
-    p.rect("#e2b878", x - 3, oben - 9 + d, 9, 5); // Fladenbrot mit Füllung
-    p.rect("#a85f32", x - 2, oben - 10 + d, 7, 2);
-    p.rect("#5faa48", x - 1, oben - 10 + d, 2, 1);
-    p.rect("#d8414a", x + 3, oben - 10 + d, 2, 1);
-    p.rect("#f4f4f8", x - 2, oben - 4 + d, 7, 6);
-    p.rect("#c3c9d6", x - 2, oben - 1 + d, 7, 1);
-    p.rect(HAUT, x + 3, oben - 3 + d, 5, 4);
+    const d = was[5] === "1" ? 8 : 0, bissen = Number(was[6]); // d: abgesetzt zum Kauen
+    const b = 13 - bissen * 2, links = x - 6 + bissen, h = 6 - bissen; // wird mit jedem Bissen kleiner
+    p.linie(kleid.arm, sx, sy, x + 15, oben + 9, 5);
+    p.linie(kleid.armDunkel, x + 15, oben + 9, x + 8, oben + d, 4);
+    kurzarm(p, sx, sy, x + 15, oben + 9);
+    uhr(p, x + 9, oben + 2 + d);
+    p.rect("#2a1610", links - 1, oben - 6 + d - h, b + 2, h + 12);
+    p.rect("#d9983f", links, oben - 5 + d - h, b, h + 2); // Fladenbrot mit Füllung
+    p.rect("#f2c878", links, oben - 5 + d - h, 2, h + 2);
+    p.rect("#7a3f22", links + 2, oben - 6 + d - h, b - 3, 3);
+    p.rect("#5faa48", links + 2, oben - 6 + d - h, 2, 2);
+    p.rect("#e8402c", links + b - 3, oben - 6 + d - h, 2, 2);
+    p.rect("#9fb0c8", links, oben - 2 + d, b, 7); // Alufolie
+    p.rect("#dfe8f4", links + 1, oben - 1 + d, 2, 5);
+    p.linie("#6f7f98", links + 4, oben + 4 + d, links + b - 2, oben - 1 + d);
+    p.rect(HAUT, links + b - 2, oben - 1 + d, 5, 5);
+    p.rect(ROT, x - 2, oben + (d ? 16 : 9), 2, 3); // Sauce tropft
+    p.rect(SAUCE, x + 1, oben + (d ? 18 : 12), 2, 2);
   } else if (was.startsWith("kratzen")) {
     const d = was === "kratzen1" ? 2 : 0;
     p.linie(kleid.arm, sx, sy, x + 17, oben - 2, 5);
@@ -394,7 +409,7 @@ function zeitvertreibArm(p, x, oben, was) {
   }
 }
 
-function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose, zeitvertreib }, hinten) {
+function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose, zeitvertreib, fleck }, hinten) {
   // Beim Gehen nach vorne/hinten hebt sich abwechselnd ein Bein, die Arme schwingen gegengleich
   const takt = gehbild === null ? 0 : Math.sin((gehbild / GEHBILDER) * Math.PI * 2);
   const x = FUSS_X, hy = FUSS_Y - 28 + (Math.abs(takt) > 0.9 ? 1 : 0), oben = hy - 22;
@@ -471,6 +486,7 @@ function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose,
       p.rect(TASCHE_HELL, x + 6, oben + 8, 2, 8);
     }
   }
+  if (!hinten) for (const [farbe, dx, dy, b, h] of FLECKEN.slice(0, fleck * 3)) p.rect(farbe, x + dx, oben + 1 + dy, b, h);
   if (pose !== null) for (const seite of [-1, 1]) poseArm(p, x, oben, seite, pose);
   kopf(p, hinten ? KOPF_HINTEN : KOPF_VORNE, x - 9, oben - 24, spricht, blinzelt, hinten ? "hinten" : "vorne", pose !== null);
   if (zeitvertreib) {
@@ -514,8 +530,8 @@ export function liegendBild(zustand) {
 
 /** Liefert das Figurenbild. blick: "links" | "rechts" | "vorne" | "hinten", gehbild: 0–7 oder null, pose: 0/1 oder null */
 export function figurBild(zustand) {
-  const z = { blick: "vorne", gehbild: null, spricht: false, blinzelt: false, greift: false, rucksack: false, pose: null, zeitvertreib: null, kleidung: "alltag", uhrNah: false, ...zustand };
-  const schluessel = JSON.stringify([z.blick, z.gehbild, z.spricht, z.blinzelt, z.greift, z.rucksack, z.pose, z.zeitvertreib, z.kleidung, z.uhrNah]);
+  const z = { blick: "vorne", gehbild: null, spricht: false, blinzelt: false, greift: false, rucksack: false, pose: null, zeitvertreib: null, kleidung: "alltag", uhrNah: false, fleck: 0, ...zustand };
+  const schluessel = JSON.stringify([z.blick, z.gehbild, z.spricht, z.blinzelt, z.greift, z.rucksack, z.pose, z.zeitvertreib, z.kleidung, z.uhrNah, z.fleck]);
   if (fertig.has(schluessel)) return fertig.get(schluessel);
 
   const canvas = leinwand(FIGUR_BREITE, FIGUR_HOEHE);

@@ -4,14 +4,15 @@ import { zeichneMensch } from "./leute.js";
 import { leinwand, stift } from "./pixel.js";
 
 const BREITE = 1000, HOEHE = 240, GRUND = 184;
-const TESLA_X = 40, X6_X = 262;
+const TESLA_X = 40, X6_X = 256;
 const MANN = { x: 526, y: 105 }, SPIESS = { x: 572 };
 const SCHILD = { x: 486, y: 32, b: 238, h: 34 };
 
 const DINGE = {
   tesla: { name: "Tesla", flaeche: [TESLA_X + 18, 130, 174, 58], ziel: [150, 202], blick: "hinten" },
-  x6: { name: "BMW X6", flaeche: [X6_X + 2, 120, 184, 68], ziel: [300, 202], blick: "hinten" },
+  x6: { name: "BMW X6", flaeche: [X6_X + 2, 122, 196, 66], ziel: [300, 202], blick: "hinten" },
   parkschild: { name: "Parkplatzschild", flaeche: [238, 70, 24, 26], ziel: [250, 198], blick: "hinten" },
+  behindertenschild: { name: "Behindertenparkplatz", flaeche: [428, 62, 26, 60], ziel: [440, 198], blick: "hinten" },
   kebabmann: { name: "Kebabmann", flaeche: [508, 98, 38, 52], ziel: [486, 198], blick: "rechts" },
   spiess: { name: "Dönerspieß", flaeche: [554, 96, 38, 54], ziel: [604, 198], blick: "hinten" },
   kuehlschrank: { name: "Kühlschrank", flaeche: [612, 96, 112, 54], ziel: [604, 198], blick: "hinten" },
@@ -72,6 +73,7 @@ function strassenecke(p) {
 
 function boden(p) {
   p.rect("#5e5a68", 0, 176, 462, 16); // Parkplatz
+  p.vieleck("#2f62b8", [[252, 176], [462, 176], [458, 191], [248, 191]]); // blau: Behindertenparkplatz
   for (const x of [28, 246, 458]) p.vieleck("#e2ddd2", [[x + 4, 176], [x + 7, 176], [x + 3, 191], [x, 191]]);
   p.rect("#8d6e5a", 0, 162, 462, 14); // Mauer dahinter
   p.rect("#b08c72", 0, 160, 462, 3);
@@ -91,6 +93,16 @@ function parkschild(p) {
   p.rect("#f4f4f8", 238, 70, 24, 26);
   p.rect("#1f4fa8", 239, 71, 22, 24);
   p.wort("P", "#ffffff", 245, 74, 3);
+}
+
+function behindertenschild(p) {
+  p.rect("#5c606a", 440, 90, 3, 100);
+  p.rect("#f4f4f8", 428, 62, 26, 28);
+  p.rect("#1f4fa8", 429, 63, 24, 26);
+  const rollstuhl = ["..xx.......", "..xx.......", "..x........", "..xxxx.....", "..x........", ".xxxxxx....", "x.....x....", "x.....xx...", "x....x.x...", ".x..x...xx.", "..xx......."];
+  rollstuhl.forEach((zeile, j) => [...zeile].forEach((z, i) => {
+    if (z === "x") p.rect("#ffffff", 431 + i * 2, 65 + j * 2, 2, 2);
+  }));
 }
 
 function stand(p) {
@@ -205,6 +217,7 @@ function standbild() {
   p.rect("#bdb3ab", 440, 186, 330, 5);
   stand(p);
   parkschild(p);
+  behindertenschild(p);
   return fertig;
 }
 
