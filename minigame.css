@@ -82,7 +82,10 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
 .mg-ende p { margin: 0; max-width: 34em; }
 .mg-ende .mg-ende-titel { font-size: 20px; color: var(--aktiv); }
 .mg-ende button { min-height: 44px; padding: 0 16px; background: var(--verb); color: var(--pult); }
-.mg-ende #mg-neustart { background: none; color: var(--verb); }
+.mg-fahrt div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mg-gemurmel { color: #bfe3ff; max-width: min(80%, 340px); pointer-events: none; }
+.mg-andere { color: #ffe08a; }
+.mg-ende .mg-leise { background: none; color: var(--verb); }
 
 .mg-pult {
   display: grid;
