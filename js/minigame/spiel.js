@@ -7,11 +7,33 @@ import { FREIBAD } from "./freibad.js";
 import { WOHNUNG } from "./margit.js";
 import { ANKUNFT } from "./autos.js";
 import { SCANNER_DAUER, schalteMusik, spieleKlack, spieleMixer, spielePlatsch, spieleScanner, wecke } from "./musik.js";
-import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, SELBST_FLECK, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
+import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, SELBST_FLECK, schnellreise, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("mg-bild"), buehne = $("mg-buehne"), sprache = $("mg-sprache");
 const satz = $("mg-satz"), verbFeld = $("mg-verben"), inventarFeld = $("mg-inventar"), endeKarte = $("mg-ende"), fahrtKarte = $("mg-fahrt"), gemurmel = $("mg-gemurmel");
+
+// PC-Passwort und Schnellreise liegen wie die Fahrtkarte über der Bühne
+buehne.insertAdjacentHTML("beforeend", `
+  <form class="mg-ende mg-pc" id="mg-pc" autocomplete="off" hidden>
+    <p class="mg-ende-titel">PASSWORT?</p>
+    <input id="mg-passwort" type="text" maxlength="20" aria-label="Passwort" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <button type="submit">Anmelden</button>
+    <button type="button" class="mg-leise">Abbrechen</button>
+  </form>
+  <div class="mg-ende mg-fahrt" id="mg-reise" role="group" aria-label="Schnellreise" hidden>
+    <p class="mg-ende-titel">Schnellreise</p>
+    <div>
+      <button type="button" data-ziel="zimmer">Mein Zimmer</button>
+      <button type="button" data-ziel="strasse">Straße</button>
+      <button type="button" data-ziel="margit">Margit</button>
+      <button type="button" data-ziel="freibad">Freibad</button>
+      <button type="button" data-ziel="kebab">Kebab</button>
+      <button type="button" class="mg-leise">Dableiben</button>
+    </div>
+  </div>
+  <button type="button" class="mg-reiseknopf" id="mg-reiseknopf" hidden>Schnellreise</button>`);
+const pcKarte = $("mg-pc"), reiseKarte = $("mg-reise"), reiseKnopf = $("mg-reiseknopf");
 const ctx = canvas.getContext("2d");
 
 const RAEUME = { zimmer: ZIMMER, strasse: STRASSE, kebab: KEBAB, freibad: FREIBAD, margit: WOHNUNG };
@@ -31,7 +53,7 @@ const neuerZustand = () => ({
   platsch: null, arschbomben: 0, kassaAuf: false, kassaSeit: 0,
   beiMargit: false, margitGang: null, margitWinkt: false, margitTrinktSeit: null, margitErklaert: false, margitKuehlAuf: false,
   bananeGenommen: false, milchGenommen: false, pulverGenommen: false,
-  hantelnInDerHand: false, mixerGanz: false, imMixer: [], mixtSeit: null, shakeFertig: false, shakeGetrunken: false,
+  hantelnInDerHand: false, schnellreise: false, mixerGanz: false, imMixer: [], mixtSeit: null, shakeFertig: false, shakeGetrunken: false,
   redet: null, // Nebenfigur, die gerade spricht
 });
 
@@ -200,15 +222,33 @@ async function blinken() {
 // Fragt im Tesla nach dem Ziel; null = doch nicht wegfahren
 function waehleFahrziel() {
   fahrtKarte.querySelector(".mg-leise").textContent = raum.ohneAuto ? "Noch dableiben" : "Aussteigen";
-  fahrtKarte.hidden = false;
-  fahrtKarte.querySelector("button").focus({ preventScroll: true });
+  return waehleAuf(fahrtKarte);
+}
+const waehleReiseziel = () => waehleAuf(reiseKarte);
+
+function waehleAuf(karte) {
+  karte.hidden = false;
+  karte.querySelector("button").focus({ preventScroll: true });
   return new Promise((weiter) => {
-    fahrtKarte.onclick = (e) => {
+    karte.onclick = (e) => {
       const knopf = e.target.closest("button");
       if (!knopf) return;
-      fahrtKarte.hidden = true;
+      karte.hidden = true;
       weiter(knopf.dataset.ziel || null);
     };
+  });
+}
+
+// Passworteingabe am PC; null = abgebrochen
+function passwort() {
+  const feld = $("mg-passwort");
+  feld.value = "";
+  pcKarte.hidden = false;
+  feld.focus({ preventScroll: true });
+  return new Promise((weiter) => {
+    const fertig = (wert) => { pcKarte.hidden = true; feld.blur(); weiter(wert); };
+    pcKarte.onsubmit = (e) => { e.preventDefault(); fertig(feld.value); };
+    pcKarte.querySelector(".mg-leise").onclick = () => fertig(null);
   });
 }
 
@@ -372,7 +412,7 @@ function weiterspielen() {
   held.blick = "vorne";
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, mixen, curls, muskel, klack: spieleKlack, bahn, eintauchen, geh: geheZu, warte, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, waehleReiseziel, passwort, losfahren, fahre, werfen, essen, mixen, curls, muskel, klack: spieleKlack, bahn, eintauchen, geh: geheZu, warte, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -653,6 +693,7 @@ function bildSchritt(zeit) {
     ctx.fillStyle = `rgba(14, 10, 28, ${blende})`;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
+  reiseKnopf.hidden = !s.schnellreise || beschaeftigt || !endeKarte.hidden;
   stelleSpracheAuf();
   murmle(zeit);
   requestAnimationFrame(bildSchritt);
@@ -743,7 +784,7 @@ async function neustart() {
   letzteAktion = performance.now();
   inventar = [];
   endeKarte.hidden = true;
-  fahrtKarte.hidden = true;
+  fahrtKarte.hidden = pcKarte.hidden = reiseKarte.hidden = true;
   waehleVerb("gehe");
   passeGroesseAn();
   beschaeftigt = true;
@@ -780,6 +821,12 @@ canvas.addEventListener("pointermove", (e) => {
   zeigeSatz();
 });
 sprache.addEventListener("click", () => gespraech?.ende());
+reiseKnopf.addEventListener("click", () => {
+  letzteAktion = performance.now();
+  if (beschaeftigt || gespraech) return;
+  waehleVerb("gehe");
+  erlebe(schnellreise);
+});
 $("mg-neustart").addEventListener("click", neustart);
 $("mg-weiter").addEventListener("click", weiterspielen);
 new ResizeObserver(passeGroesseAn).observe(buehne);

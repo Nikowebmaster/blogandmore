@@ -123,7 +123,7 @@ export function standardSpruch(verb) {
  * Funktionen bekommen das Spiel "g" mit: g.s (Zustand), g.sag(), g.greif(),
  * g.gib(), g.musik(), g.fernsehen(), g.tippen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) g.wechsle() (Raum),
  * g.blinken(), g.waehleFahrziel(), g.fahre(), g.losfahren() (Tesla), g.werfen(), g.essen(), g.mixen(), g.curls(), g.muskel(), g.klack(), g.bahn(), g.eintauchen(), g.geh(), g.warte(),
- * g.verbrauche() (Gegenstand weg), g.ort() und g.ende(). g.sag(text, "marco") lässt eine Nebenfigur reden.
+ * g.verbrauche() (Gegenstand weg), g.ort() und g.ende(), g.passwort(), g.waehleReiseziel() (PC). g.sag(text, "marco") lässt eine Nebenfigur reden.
  */
 const lade = async (g, auf) => {
   if (g.s.ladeOffen === auf) return g.sag(auf ? "Die ist schon offen." : "Die ist schon zu.");
@@ -242,18 +242,63 @@ const einsteigen = async (g) => {
   if (ziel === "kebab") {
     if (hier === "kebab") return g.sag("Da steh ich schon. Man riecht es.");
     await g.fahre("kebab", 150, 202);
-    return g.sag(g.s.satt ? "Schon wieder da. Der Magen denkt mit." : "Mmmh, wie das duftet. Mein Magen knurrt schon im Takt.");
   }
   if (ziel === "freibad") {
     if (hier === "freibad") return g.sag("Da bin ich schon. Man riecht das Chlor.");
     await g.fahre("freibad", 120, 262);
-    return g.sag(g.s.kleidung === "bade" ? "Sommer, Sonne, Chlorgeruch. Herrlich!" : "Herrlich! Nur die Badehose hängt noch daheim im Kasten.");
   }
   if (ziel === "margit") {
     if (hier === "margit") return g.sag("Da bin ich ja schon.");
     await g.fahre("margit", 44, 136);
+  }
+  if (ziel) return angekommen(g, ziel);
+};
+
+const angekommen = (g, ziel) => {
+  if (ziel === "kebab") {
+    return g.sag(g.s.satt ? "Schon wieder da. Der Magen denkt mit." : "Mmmh, wie das duftet. Mein Magen knurrt schon im Takt.");
+  }
+  if (ziel === "freibad") {
+    return g.sag(g.s.kleidung === "bade" ? "Sommer, Sonne, Chlorgeruch. Herrlich!" : "Herrlich! Nur die Badehose hängt noch daheim im Kasten.");
+  }
+  if (ziel === "margit") {
     return g.s.beiMargit ? g.sag("Ich bin's wieder!") : begruessung(g);
   }
+};
+
+/* ---------- PC daheim: Passwort und Schnellreise ---------- */
+
+const PASSWORT = "schwechat";
+
+// Alles einstecken und die Fundorte dazu leer räumen
+const allesEinstecken = (g) => {
+  Object.assign(g.s, {
+    zangeGenommen: true, schluesselGenommen: true, rucksack: true, handyGenommen: true, messerGenommen: true, geldGenommen: true,
+    steinchenGenommen: true, bestellt: true, kebabGekauft: true, bananeGenommen: true, milchGenommen: true, pulverGenommen: true,
+    tuerOffen: true, teslaOffen: true, schnellreise: true,
+  });
+  for (const id of Object.keys(GEGENSTAENDE)) g.gib(id);
+};
+
+const computerBenutzen = async (g) => {
+  await g.greif();
+  if (g.s.schnellreise) return schnellreise(g);
+  const eingabe = await g.passwort();
+  if (eingabe === null) return g.sag("Dann eben nicht.");
+  if (eingabe.trim().toLowerCase() !== PASSWORT) return g.sag("Falsches Passwort. Dabei ist es so einfach, ich wohn ja praktisch drin.");
+  allesEinstecken(g);
+  await g.pose("Zugang gewährt! Alles eingesteckt.");
+  await g.sag("Und mit der Schnellreise komm ich jetzt überall hin.");
+  return schnellreise(g);
+};
+
+const ANKUNFTSPLATZ = { zimmer: [262, 142], strasse: [276, 202], margit: [44, 136], freibad: [120, 262], kebab: [150, 202] };
+export const schnellreise = async (g) => {
+  const ziel = await g.waehleReiseziel();
+  if (!ziel) return;
+  if (ziel === g.ort()) return g.sag("Da bin ich schon.");
+  await g.wechsle(ziel, ...ANKUNFTSPLATZ[ziel], "vorne");
+  return angekommen(g, ziel);
 };
 
 /* ---------- Margits Wohnung ---------- */
@@ -352,6 +397,7 @@ const mixerReparieren = async (g) => {
 };
 
 const hinein = (id, spruch) => async (g) => {
+  if (g.s.imMixer.includes(id) || g.s.shakeGetrunken) return g.sag("Das ist schon drin gewesen. Mehr passt nicht hinein.");
   if (!g.s.mixerGanz) return g.sag("Zuerst reparieren, dann einfüllen. Sonst hab ich alles auf dem Boden.");
   await g.greif();
   g.verbrauche(id);
@@ -603,6 +649,11 @@ export const REAKTIONEN = {
     rede: "Na, voll geladen?",
     nimm: "Einstecken geht nur beim Laden.",
   },
+  ortsschild: {
+    schau: ["SCHWECHAT. Da bin ich daheim.", "Flughafen, Brauerei, Freibad. Was braucht der Mensch mehr?"],
+    nimm: "Dann weiß ja keiner mehr, wo er ist.",
+    rede: "Servus, Schwechat!",
+  },
   wegweiser: {
     schau: "Da geht's zu Marco. Er hat ein eigenes Schild. Ich nicht.",
     gehe: "Dem Pfeil nach, dann kann nichts schiefgehen.",
@@ -839,7 +890,7 @@ export const REAKTIONEN = {
   },
   computer: {
     schau: "Mein PC. Er macht gerade ein Update. Seit gestern.",
-    benutze: ["Bitte schalten Sie den Computer nicht aus.", "Das kann jetzt ein bisserl dauern."],
+    benutze: computerBenutzen,
     druecke: "Ich drück da jetzt lieber nichts, sonst fängt er von vorne an.",
     schliesse: "Nicht ausschalten! Er ist gleich fertig.",
     rede: "Komm schon, nur noch drei Prozent.",
