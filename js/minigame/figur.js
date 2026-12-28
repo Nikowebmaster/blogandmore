@@ -475,7 +475,7 @@ function zeitvertreibArm(p, x, oben, was) {
   }
 }
 
-function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose, zeitvertreib, fleck }, hinten) {
+function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose, zeitvertreib, fleck, kussmund }, hinten) {
   // Beim Gehen nach vorne/hinten hebt sich abwechselnd ein Bein, die Arme schwingen gegengleich
   const takt = gehbild === null ? 0 : Math.sin((gehbild / GEHBILDER) * Math.PI * 2);
   const x = FUSS_X, hy = FUSS_Y - 28 + (Math.abs(takt) > 0.9 ? 1 : 0), oben = hy - 22;
@@ -555,6 +555,7 @@ function zeichneStehend(p, { gehbild, spricht, blinzelt, greift, rucksack, pose,
   if (!hinten) for (const [farbe, dx, dy, b, h] of FLECKEN.slice(0, fleck * 3)) p.rect(farbe, x + dx, oben + 1 + dy, b, h);
   if (pose !== null) for (const seite of [-1, 1]) poseArm(p, x, oben, seite, pose);
   kopf(p, hinten ? KOPF_HINTEN : KOPF_VORNE, x - 9, oben - 24, spricht, blinzelt, hinten ? "hinten" : "vorne", pose !== null);
+  if (kussmund && !hinten) p.bild(["x.x", "xxx", ".x."], { x: "#e0485c" }, x + 4, oben - 9); // Lippenstift
   if (zeitvertreib) {
     if (zeitvertreib.startsWith("handy")) { // Blick nach unten aufs Handy
       for (const ax of [x - 5, x + 2]) p.rect(FARBEN.S, ax, oben - 11, 3, 1), p.rect(FARBEN.b, ax, oben - 10, 3, 1);
@@ -596,8 +597,8 @@ export function liegendBild(zustand) {
 
 /** Liefert das Figurenbild. blick: "links" | "rechts" | "vorne" | "hinten", gehbild: 0–7 oder null, pose: 0/1 oder null */
 export function figurBild(zustand) {
-  const z = { blick: "vorne", gehbild: null, spricht: false, blinzelt: false, greift: false, rucksack: false, pose: null, zeitvertreib: null, kleidung: "alltag", uhrNah: false, fleck: 0, hocke: false, ...zustand };
-  const schluessel = JSON.stringify([z.blick, z.gehbild, z.spricht, z.blinzelt, z.greift, z.rucksack, z.pose, z.zeitvertreib, z.kleidung, z.uhrNah, z.fleck, z.hocke]);
+  const z = { blick: "vorne", gehbild: null, spricht: false, blinzelt: false, greift: false, rucksack: false, pose: null, zeitvertreib: null, kleidung: "alltag", uhrNah: false, fleck: 0, hocke: false, kussmund: false, ...zustand };
+  const schluessel = JSON.stringify([z.blick, z.gehbild, z.spricht, z.blinzelt, z.greift, z.rucksack, z.pose, z.zeitvertreib, z.kleidung, z.uhrNah, z.fleck, z.hocke, z.kussmund]);
   if (fertig.has(schluessel)) return fertig.get(schluessel);
 
   const canvas = leinwand(FIGUR_BREITE, FIGUR_HOEHE);
