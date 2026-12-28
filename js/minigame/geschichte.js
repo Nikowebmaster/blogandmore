@@ -15,6 +15,7 @@ export const VERBEN = [
 export const GEGENSTAENDE = {
   zange: { name: "Grillzange", schau: "Eine Grillzange. Verlängert den Arm und das Leben." },
   schluessel: { name: "Schlüssel", schau: "Mein Wohnungsschlüssel. Riecht leicht nach Kaktus." },
+  handy: { name: "Handy", schau: "Mein Handy. Damit sperr ich auch den schwarzen Tesla vor der Tür auf." },
   rucksack: { name: "Rucksack", schau: "Jause, Pflaster, Ladekabel. Ich bin bereit für alles." },
 };
 
@@ -46,7 +47,7 @@ export function standardSpruch(verb) {
 /*
  * Für jedes Ding: Verb → Text, Liste von Texten oder Funktion.
  * Funktionen bekommen das Spiel "g" mit: g.s (Zustand), g.sag(), g.greif(),
- * g.gib(), g.musik(), g.pose() (Fingerpistolen mit Grinsen) und g.ende().
+ * g.gib(), g.musik(), g.fernsehen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) und g.ende().
  */
 const lade = async (g, auf) => {
   if (g.s.ladeOffen === auf) return g.sag(auf ? "Die ist schon offen." : "Die ist schon zu.");
@@ -59,7 +60,7 @@ const kastenTuer = async (g, auf) => {
   if (g.s.kastenOffen === auf) return g.sag(auf ? "Der ist schon offen." : "Der ist schon zu.");
   await g.greif();
   g.s.kastenOffen = auf;
-  if (auf) await g.sag("Kein Schlüssel. Aber da ist ja mein altes Hemd!");
+  if (auf) await g.sag("Kein Schlüssel. Aber genug zum Anziehen.");
 };
 
 const tuerAuf = async (g) => {
@@ -73,6 +74,39 @@ const musik = async (g) => {
   await g.greif();
   g.musik(!g.s.musikAn);
   if (g.s.musikAn) await g.pose("Das ist mein Lied!");
+};
+
+const fernsehen = async (g) => {
+  await g.greif();
+  g.fernsehen(!g.s.fernseherAn);
+  await g.sag(g.s.fernseherAn ? "James Bond! Den kann ich schon auswendig." : "Der gewinnt am Ende sowieso.");
+};
+
+const handyNehmen = async (g) => {
+  await g.greif();
+  g.s.handyGenommen = true;
+  g.gib("handy");
+  await g.sag("Mein Handy. Gleichzeitig der Schlüssel für den schwarzen Tesla vor der Tür.");
+};
+
+const anziehen = (was, spruch) => async (g) => {
+  await g.umziehen(was);
+  await g.pose(spruch);
+};
+const outfit = (was, schau, spruch) => {
+  const an = anziehen(was, spruch);
+  return { schau, nimm: an, benutze: an, ziehe: an };
+};
+
+const hinlegen = async (g) => {
+  await g.liegen(async () => {
+    await g.sag("Aaah. Nur fünf Minuten.");
+    await g.zappeln("Hm? Da knirscht was.");
+    g.s.broesel = true;
+    await g.zappeln("Au! Das sticht ja überall!");
+  });
+  await g.sag("Chipsbrösel! Das ganze Bett ist voller Chipsbrösel!");
+  await g.sag("Da kann ja kein Mensch schlafen.");
 };
 
 const autsch = async (g) => {
@@ -91,6 +125,7 @@ const rucksackNehmen = async (g) => {
 const hinaus = async (g) => {
   if (!g.s.tuerOffen) return;
   if (!g.s.rucksack) return g.sag("Halt, mein Rucksack! Ohne den geh ich nirgends hin.");
+  if (!g.hat("handy")) return g.sag("Halt, mein Handy! Ohne das geht der Tesla nicht auf.");
   return g.ende();
 };
 
@@ -110,7 +145,7 @@ export const REAKTIONEN = {
     ziehe: "Dahinter ist nur Wand. In einer besseren Farbe.",
   },
   kasten: {
-    schau: (g) => g.sag(g.s.kastenOffen ? "Hemden, Jacken und eine Schachtel, die ich nie ausgepackt hab." : "Mein Kasten. Da drin herrscht Ordnung. Glaub ich."),
+    schau: (g) => g.sag(g.s.kastenOffen ? "Drei Outfits, mehr braucht kein Mensch." : "Mein Kasten. Da drin herrscht Ordnung. Glaub ich."),
     oeffne: (g) => kastenTuer(g, true), ziehe: (g) => kastenTuer(g, true), benutze: (g) => kastenTuer(g, !g.s.kastenOffen),
     schliesse: (g) => kastenTuer(g, false), druecke: (g) => kastenTuer(g, false),
     nimm: "Den hab ich zu viert heraufgetragen. Der bleibt.",
@@ -144,17 +179,39 @@ export const REAKTIONEN = {
   },
   schluessel: { schau: "Mein Schlüssel! Wie kommt der in den Kaktus?", nimm: autsch, ziehe: autsch, benutze: autsch, druecke: autsch },
   fenster: {
-    schau: ["Der Steffl, das Riesenrad und ein Himmel wie Marillenmarmelade.", "Wien kann schon was."],
+    schau: ["Der Steffl, das Riesenrad und ein Himmel wie Marillenmarmelade.", "Und unten vor der Tür steht der schwarze Tesla."],
     oeffne: "Dann ist die ganze Wärme draußen.",
     benutze: "Dritter Stock. Ich nehm lieber die Tür.",
   },
   heizung: { schau: "Heizt. Meistens dann, wenn man sie nicht braucht.", druecke: "Warm. Sehr warm.", nimm: "Die ist angeschraubt. Und heiß." },
   rucksack: { schau: "Mein treuer Rucksack. War schon überall dabei.", nimm: rucksackNehmen, benutze: rucksackNehmen, ziehe: rucksackNehmen, oeffne: "Alles drin. Ich muss ihn nur noch mitnehmen." },
   bett: {
-    schau: "Mein Bett. Fast ordentlich gemacht.",
-    benutze: "Wenn ich mich da hinlege, steh ich heute nicht mehr auf.",
+    schau: (g) => g.sag(g.s.broesel ? "Paprikachips, eindeutig. Und ich war es nicht." : "Mein Bett. Fast ordentlich gemacht."),
+    benutze: hinlegen, nimm: "Das Bett bleibt da. Leider.", druecke: "Knirsch. Komisch, das Bett knirscht.",
     ziehe: "Darunter: Staub, ein Socken und zwei Euro von 2009.",
     rede: "Bis später, du Schönes.",
+  },
+  outfitAlltag: outfit("alltag", "Weste und Jeans. Damit kann man nichts falsch machen.", "Wieder ganz der Alte."),
+  outfitHemd: outfit("hemd", "Hemd und Sakkohose. Für die feinen Anlässe.", "Schick. Fast wie der im Fernsehen."),
+  outfitBade: outfit("bade", "Badehose und Schlapfen. Im Dezember. Warum nicht?", "Das Training hat sich ausgezahlt!"),
+  handy: {
+    schau: "Mein Handy. Schon wieder eine Nachricht.",
+    nimm: handyNehmen, benutze: handyNehmen, ziehe: handyNehmen,
+    druecke: "Zuerst nehm ich es einmal in die Hand.",
+    rede: "Hallo? ... Niemand dran.",
+  },
+  fernseher: {
+    schau: (g) => g.sag(g.s.fernseherAn ? "James Bond. Geschüttelt, nicht gerührt." : "Ein echter Röhrenfernseher. Schwerer als ich."),
+    benutze: fernsehen, druecke: fernsehen, oeffne: fernsehen, schliesse: fernsehen,
+    nimm: "Den heb ich nicht. Mein Kreuz ist mir heilig.",
+    rede: (g) => g.sag(g.s.fernseherAn ? "Hinter dir! ... Er hört nie auf mich." : "Er schweigt. Er ist ja auch aus."),
+  },
+  tvkasten: { schau: "Videorekorder und Kassetten. Alle brav zurückgespult.", oeffne: "Lauter Agentenfilme. Und ein Hochzeitsvideo.", nimm: "Die Kassetten bleiben da." },
+  flughafen: {
+    schau: ["Der Flughafen. Einer startet, einer landet.", "Irgendwann sitz ich da auch wieder drin."],
+    oeffne: "Bei dem Lärm? Sicher nicht.",
+    benutze: "Ich nehm die Tür. Und dann vielleicht den Flieger.",
+    rede: "Guten Flug!",
   },
   computer: {
     schau: "Mein PC. Er macht gerade ein Update. Seit gestern.",
@@ -190,5 +247,9 @@ export const KOMBINATIONEN = {
     },
     schublade: "Die Schublade hat gar kein Schloss.",
   },
+};
+KOMBINATIONEN.handy = {
+  tuer: "Das Handy sperrt nur den Tesla auf, nicht die Wohnung.",
+  computer: "Die zwei reden schon lange nicht mehr miteinander.",
 };
 KOMBINATIONEN.zange.schluessel = KOMBINATIONEN.zange.kaktus;

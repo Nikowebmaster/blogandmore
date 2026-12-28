@@ -1,52 +1,126 @@
-// Kleine selbst komponierte Endlosschleife für die Stereoanlage, direkt im Browser erzeugt.
-const SCHRITT = 0.135; // Sekunden pro Sechzehntel
-const BASS = [45, 0, 45, 57, 0, 45, 0, 55, 41, 0, 41, 53, 0, 41, 0, 52, 43, 0, 43, 55, 0, 43, 0, 50, 40, 0, 40, 52, 0, 40, 52, 56];
-const MELODIE = [69, 0, 0, 72, 0, 76, 0, 0, 77, 0, 76, 0, 72, 0, 0, 0, 74, 0, 0, 71, 0, 67, 0, 0, 68, 0, 71, 0, 76, 0, 0, 0];
+// Selbst komponierte Endlosschleife im Achtziger-Krimi-Stil für die Stereoanlage:
+// treibender Synthesizer-Bass, hallende Trommeln, Flächen und eine Solostimme.
+// Bewusst kein Nachbau einer Serienmusik, die Seite ist öffentlich.
+const SCHRITT = 60 / 124 / 4; // Sekunden pro Sechzehntel
+const TAKT = 16;
+// Acht Takte: Grundton des Basses und Akkord darüber (MIDI-Nummern)
+const AKKORDE = [
+  [38, [62, 65, 69]], [38, [62, 65, 72]], [34, [62, 65, 70]], [36, [60, 64, 67]],
+  [38, [62, 65, 69]], [41, [60, 65, 69]], [31, [62, 67, 70]], [33, [61, 64, 69]],
+];
+const BASS = [0, 0, 12, 0, 0, 12, 0, 7, 0, 0, 12, 0, 10, 0, 12, 7]; // Abstand zum Grundton
+const BUMM = [0, 6, 8, 14];
+const KLATSCH = [4, 12];
+// Solostimme: [Takt, Sechzehntel, Ton, Länge in Sechzehnteln]
+const SOLO = [
+  [0, 0, 81, 6], [0, 8, 79, 2], [0, 10, 77, 6], [1, 4, 74, 3], [1, 8, 76, 3], [1, 12, 77, 4],
+  [2, 0, 77, 8], [2, 10, 74, 2], [2, 12, 72, 4], [3, 2, 76, 12],
+  [4, 0, 81, 4], [4, 4, 84, 4], [4, 10, 81, 6], [5, 2, 79, 4], [5, 8, 77, 8],
+  [6, 0, 79, 3], [6, 4, 77, 3], [6, 8, 74, 6], [7, 0, 76, 6], [7, 8, 73, 8],
+];
+const TROMMELWIRBEL = [[10, 190], [11, 190], [12, 150], [13, 150], [14, 110], [15, 90]]; // im letzten Takt
 
-let ton = null, ausgang = null, uhr = null, schritt = 0, naechste = 0;
+let ton = null, anlage = null, uhr = null, schritt = 0, naechste = 0;
+
+const frequenz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+
+/** Baut Mischpult, Echo und Rauschen auf. Getrennt, damit man die Musik auch offline rechnen kann. */
+export function baueAnlage(ctx) {
+  const summe = ctx.createGain();
+  summe.gain.value = 0.45;
+  const bremse = ctx.createDynamicsCompressor();
+  summe.connect(bremse).connect(ctx.destination);
+  const echo = ctx.createDelay(1), zurueck = ctx.createGain(), anteil = ctx.createGain();
+  echo.delayTime.value = SCHRITT * 3;
+  zurueck.gain.value = 0.35;
+  anteil.gain.value = 0.3;
+  anteil.connect(echo).connect(zurueck).connect(echo);
+  echo.connect(summe);
+  const rauschen = ctx.createBuffer(1, ctx.sampleRate * 0.4, ctx.sampleRate);
+  const daten = rauschen.getChannelData(0);
+  for (let i = 0; i < daten.length; i++) daten[i] = Math.random() * 2 - 1;
+  return { ctx, summe, anteil, rauschen };
+}
+
+function stimme(a, midi, wann, dauer, { art, laut, filter, anstieg = 0.005, hall = false, verstimmt = 0 }) {
+  const quelle = a.ctx.createOscillator(), huelle = a.ctx.createGain(), sieb = a.ctx.createBiquadFilter();
+  quelle.type = art;
+  quelle.frequency.value = frequenz(midi);
+  quelle.detune.value = verstimmt;
+  sieb.type = "lowpass";
+  sieb.frequency.setValueAtTime(filter, wann);
+  sieb.frequency.exponentialRampToValueAtTime(filter * 0.4, wann + dauer);
+  huelle.gain.setValueAtTime(0.0001, wann);
+  huelle.gain.linearRampToValueAtTime(laut, wann + anstieg);
+  huelle.gain.setValueAtTime(laut, wann + Math.max(anstieg, dauer * 0.6));
+  huelle.gain.linearRampToValueAtTime(0.0001, wann + dauer);
+  quelle.connect(sieb).connect(huelle).connect(a.summe);
+  if (hall) huelle.connect(a.anteil);
+  quelle.start(wann);
+  quelle.stop(wann + dauer + 0.02);
+}
+
+function trommel(a, wann, von, bis, dauer, laut) {
+  const quelle = a.ctx.createOscillator(), huelle = a.ctx.createGain();
+  quelle.frequency.setValueAtTime(von, wann);
+  quelle.frequency.exponentialRampToValueAtTime(bis, wann + dauer * 0.8);
+  huelle.gain.setValueAtTime(laut, wann);
+  huelle.gain.exponentialRampToValueAtTime(0.001, wann + dauer);
+  quelle.connect(huelle).connect(a.summe);
+  quelle.start(wann);
+  quelle.stop(wann + dauer);
+}
+
+function zisch(a, wann, dauer, laut, tiefe) {
+  const quelle = a.ctx.createBufferSource(), huelle = a.ctx.createGain(), sieb = a.ctx.createBiquadFilter();
+  quelle.buffer = a.rauschen;
+  sieb.type = "highpass";
+  sieb.frequency.value = tiefe;
+  // Lauter Nachhall, der plötzlich abreißt: der typische Trommelklang der Achtziger
+  huelle.gain.setValueAtTime(laut, wann);
+  huelle.gain.linearRampToValueAtTime(laut * 0.35, wann + dauer * 0.85);
+  huelle.gain.linearRampToValueAtTime(0.0001, wann + dauer);
+  quelle.connect(sieb).connect(huelle).connect(a.summe);
+  quelle.start(wann);
+  quelle.stop(wann + dauer);
+}
+
+/** Spielt genau ein Sechzehntel der Schleife zum Zeitpunkt "wann". */
+export function spieleSchritt(a, nummer, wann) {
+  const takt = Math.floor(nummer / TAKT) % AKKORDE.length, i = nummer % TAKT;
+  const [grund, akkord] = AKKORDE[takt];
+  stimme(a, grund + BASS[i], wann, SCHRITT * 0.9, { art: "sawtooth", laut: 0.34, filter: 1100 });
+  if (i === 0) {
+    for (const t of akkord) {
+      for (const v of [-7, 7]) stimme(a, t, wann, SCHRITT * 15.5, { art: "sawtooth", laut: 0.05, filter: 1700, anstieg: 0.12, verstimmt: v });
+    }
+  }
+  if (BUMM.includes(i)) trommel(a, wann, 150, 45, 0.18, 0.9);
+  if (KLATSCH.includes(i)) {
+    zisch(a, wann, 0.24, 0.4, 900);
+    trommel(a, wann, 230, 140, 0.12, 0.45);
+  }
+  zisch(a, wann, 0.04, i % 4 === 2 ? 0.14 : 0.07, 7000);
+  if (takt === AKKORDE.length - 1) {
+    for (const [wo, hoehe] of TROMMELWIRBEL) if (wo === i) trommel(a, wann, hoehe, hoehe * 0.5, 0.24, 0.7);
+  }
+  for (const [t, wo, midi, laenge] of SOLO) {
+    if (t === takt && wo === i) stimme(a, midi, wann, SCHRITT * laenge, { art: "square", laut: 0.12, filter: 3200, anstieg: 0.02, hall: true });
+  }
+}
 
 /** Muss aus einem Klick heraus aufgerufen werden, sonst bleibt der Browser stumm. */
 export function wecke() {
   const Ton = window.AudioContext ?? window.webkitAudioContext;
   if (!Ton) return;
-  if (!ton) {
-    ton = new Ton();
-    ausgang = ton.createGain();
-    ausgang.gain.value = 0.14;
-    ausgang.connect(ton.destination);
-  }
+  ton ??= new Ton();
+  anlage ??= baueAnlage(ton);
   if (ton.state === "suspended" && !document.hidden) ton.resume();
-}
-
-function note(midi, art, laut, dauer, wann) {
-  const quelle = ton.createOscillator(), huelle = ton.createGain();
-  quelle.type = art;
-  quelle.frequency.value = 440 * 2 ** ((midi - 69) / 12);
-  huelle.gain.setValueAtTime(laut, wann);
-  huelle.gain.exponentialRampToValueAtTime(0.001, wann + dauer);
-  quelle.connect(huelle).connect(ausgang);
-  quelle.start(wann);
-  quelle.stop(wann + dauer);
-}
-
-function trommel(wann) {
-  const quelle = ton.createOscillator(), huelle = ton.createGain();
-  quelle.frequency.setValueAtTime(150, wann);
-  quelle.frequency.exponentialRampToValueAtTime(45, wann + 0.12);
-  huelle.gain.setValueAtTime(1, wann);
-  huelle.gain.exponentialRampToValueAtTime(0.001, wann + 0.16);
-  quelle.connect(huelle).connect(ausgang);
-  quelle.start(wann);
-  quelle.stop(wann + 0.16);
 }
 
 function planeVoraus() {
   while (naechste < ton.currentTime + 0.25) {
-    const i = schritt % 32;
-    if (i % 4 === 0) trommel(naechste);
-    if (BASS[i]) note(BASS[i], "sawtooth", 0.35, 0.16, naechste);
-    if (MELODIE[i]) note(MELODIE[i], "square", 0.22, 0.32, naechste);
-    schritt++;
+    spieleSchritt(anlage, schritt++, naechste);
     naechste += SCHRITT;
   }
 }

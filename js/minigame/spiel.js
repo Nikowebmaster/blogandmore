@@ -1,5 +1,5 @@
 // Spielablauf: Klicks, Gehen, Sprechen, Inventar und Kamera.
-import { figurBild, FUSS_X, FUSS_Y, GEHBILDER } from "./figur.js";
+import { figurBild, liegendBild, FUSS_X, FUSS_Y, GEHBILDER } from "./figur.js";
 import { BODEN, DINGE, dingBei, RAUM_BREITE, RAUM_HOEHE, zeichneRaum } from "./raum.js";
 import { schalteMusik, wecke } from "./musik.js";
 import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, standardSpruch, START, VERBEN } from "./geschichte.js";
@@ -15,6 +15,7 @@ const klemme = (wert, min, max) => Math.min(max, Math.max(min, wert));
 const neuerZustand = () => ({
   ladeOffen: false, kastenOffen: false, zangeGenommen: false, schluesselGenommen: false,
   rucksack: false, tuerOffen: false, musikAn: false,
+  kleidung: "alltag", handyGenommen: false, fernseherAn: false, broesel: false,
 });
 
 let s, held, inventar, verb, erstes, unterMaus, kameraX, sichtBreite = 320;
@@ -111,6 +112,35 @@ function musik(an) {
   schalteMusik(an);
 }
 
+function fernsehen(an) {
+  s.fernseherAn = an;
+}
+
+// Einmal schnell im Kreis drehen, dabei wechselt die Kleidung
+async function umziehen(was) {
+  await greif();
+  for (const [i, blick] of ["links", "vorne", "rechts", "hinten", "links", "vorne", "rechts", "hinten"].entries()) {
+    if (i === 4) s.kleidung = was;
+    held.blick = blick;
+    await warte(90);
+  }
+}
+
+// Hinlegen, etwas erleben, wieder aufstehen
+async function liegen(erlebnis) {
+  held.liegt = true;
+  await warte(500);
+  await erlebnis();
+  held.liegt = false;
+  held.blick = "vorne";
+}
+
+async function zappeln(text) {
+  held.zappelt = true;
+  await sag(text);
+  held.zappelt = false;
+}
+
 function gib(id) {
   if (!inventar.includes(id)) inventar.push(id);
   zeigeInventar();
@@ -123,7 +153,7 @@ async function ende() {
   $("mg-neustart").focus({ preventScroll: true });
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, hat: (id) => inventar.includes(id) };
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, umziehen, liegen, zappeln, hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -198,7 +228,7 @@ function raumPunkt(ereignis) {
 }
 
 // Nur Kopf und Oberkörper: der Boden hinter seinen Beinen bleibt begehbar
-const trifftHeld = (x, y) => Math.abs(x - held.x) < 12 && y > held.y - 72 && y < held.y - 26;
+const trifftHeld = (x, y) => Math.abs(x - held.x) < 12 && y > held.y - 76 && y < held.y - 26;
 
 let naechsterSpruch = 0;
 function buehnenKlick(ereignis, erzwungenesVerb) {
@@ -258,16 +288,19 @@ function kameraZiel() {
 function stelleSpracheAuf() {
   if (sprache.hidden) return;
   const breite = buehne.clientWidth, faktor = breite / sichtBreite, halb = sprache.offsetWidth / 2;
-  const x = klemme((held.x - kameraX) * faktor, halb + 6, breite - halb - 6);
-  const y = Math.max(4, (held.y - 76) * faktor - sprache.offsetHeight);
+  const kopfX = held.liegt ? LIEGT.x + 66 : held.x, kopfY = held.liegt ? LIEGT.y + 14 : held.y - 80;
+  const x = klemme((kopfX - kameraX) * faktor, halb + 6, breite - halb - 6);
+  const y = Math.max(4, kopfY * faktor - sprache.offsetHeight);
   sprache.style.transform = `translate(${Math.round(x - halb)}px, ${Math.round(y)}px)`;
 }
 
-// Nach 30 Sekunden ohne Klick wird ihm fad: abwechselnd Kopf kratzen und Handy.
-// Jeder Klick bricht das sofort ab, weil dann die Wartezeit neu beginnt.
-const PAUSE = 30000, KRATZEN = 2600, HANDY = 6000, HANDGRIFF = 450;
+// Nach 10 Sekunden ohne Klick wird ihm fad: Kopf kratzen, und sobald er sein Handy
+// hat, abwechselnd damit herumtippen. Jeder Klick bricht das sofort ab, weil dann
+// die Wartezeit neu beginnt.
+const PAUSE = 10000, KRATZEN = 2600, HANDY = 6000, HANDGRIFF = 450;
 function zeitvertreib(wartezeit) {
-  let t = wartezeit % (PAUSE * 2 + KRATZEN + HANDY);
+  const hatHandy = inventar.includes("handy");
+  let t = wartezeit % (PAUSE + KRATZEN + (hatHandy ? PAUSE + HANDY : 0));
   if (t < PAUSE) return null;
   t -= PAUSE;
   if (t < KRATZEN) return Math.floor(t / 160) % 2 ? "kratzen1" : "kratzen0";
@@ -276,6 +309,9 @@ function zeitvertreib(wartezeit) {
   if (t < HANDGRIFF || t > HANDY - HANDGRIFF) return "tasche";
   return Math.floor(t / 230) % 3 === 1 ? "handy1" : "handy0";
 }
+
+// Linke obere Ecke des gedrehten Figurenbilds im Bett
+const LIEGT = { x: 302, y: 67 };
 
 let vorher = 0;
 function bildSchritt(zeit) {
@@ -291,6 +327,17 @@ function bildSchritt(zeit) {
   ctx.setTransform(1, 0, 0, 1, -Math.round(kameraX), 0);
   zeichneRaum(ctx, s, zeit);
   const fx = Math.round(held.x), fy = Math.round(held.y);
+  if (held.liegt) {
+    const wackeln = held.zappelt ? Math.round(Math.sin(zeit / 45)) : 0;
+    ctx.drawImage(liegendBild({
+      kleidung: s.kleidung,
+      blinzelt: !held.zappelt,
+      spricht: held.spricht && Math.floor(zeit / 130) % 2 === 0,
+    }), LIEGT.x + wackeln, LIEGT.y + (held.zappelt ? Math.floor(zeit / 110) % 2 : 0));
+    stelleSpracheAuf();
+    requestAnimationFrame(bildSchritt);
+    return;
+  }
   ctx.fillStyle = "rgba(30, 16, 24, 0.35)";
   ctx.fillRect(fx - 13, fy, 27, 2);
   ctx.fillRect(fx - 9, fy + 2, 19, 1);
@@ -304,6 +351,7 @@ function bildSchritt(zeit) {
     rucksack: s.rucksack,
     pose: held.pose && !ziel ? Math.floor(zeit / 220) % 2 : null,
     zeitvertreib: vertreib,
+    kleidung: s.kleidung,
   });
   ctx.drawImage(figur, fx - FUSS_X, fy - FUSS_Y);
   stelleSpracheAuf();
@@ -324,7 +372,7 @@ function passeGroesseAn() {
 async function neustart() {
   const meineRunde = ++runde;
   s = neuerZustand();
-  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false };
+  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false };
   musik(false);
   letzteAktion = performance.now();
   inventar = [];

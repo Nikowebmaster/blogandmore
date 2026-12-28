@@ -1,9 +1,9 @@
 // Der Startraum: Zimmer mit Bett, Schreibtisch, Kasten und Kommode. Wird komplett per Code gezeichnet.
 import { leinwand, stift } from "./pixel.js";
 
-export const RAUM_BREITE = 480;
+export const RAUM_BREITE = 640;
 export const RAUM_HOEHE = 160;
-export const BODEN = { links: 16, rechts: 464, oben: 129, unten: 155 };
+export const BODEN = { links: 16, rechts: 624, oben: 129, unten: 155 };
 
 const WAND = "#6aa596", WAND_STREIF = "#74b0a0", WAND_DUNKEL = "#4d8577";
 const HOLZ = "#8d5a34", HOLZ_HELL = "#b27a48", HOLZ_DUNKEL = "#5f3a22", HOLZ_TIEF = "#3e2517";
@@ -18,9 +18,16 @@ export const DINGE = {
   anlage: { name: "Stereoanlage", flaeche: [122, 54, 60, 31], ziel: [116, 131], blick: "hinten" },
   kommode: { name: "Kommode", flaeche: [122, 85, 60, 41], ziel: [116, 131], blick: "hinten" },
   rucksack: { name: "Rucksack", flaeche: [296, 101, 20, 27], ziel: [290, 134], blick: "rechts", sichtbar: (s) => !s.rucksack },
-  computer: { name: "PC", flaeche: [402, 54, 58, 36], ziel: [392, 131], blick: "hinten" },
+  outfitAlltag: { name: "Weste und Jeans", flaeche: [70, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "alltag" },
+  outfitHemd: { name: "Hemd und Sakkohose", flaeche: [85, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "hemd" },
+  outfitBade: { name: "Badehose und Schlapfen", flaeche: [100, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "bade" },
+  handy: { name: "Handy", flaeche: [391, 80, 13, 9], ziel: [380, 131], blick: "hinten", sichtbar: (s) => !s.handyGenommen },
+  computer: { name: "PC", flaeche: [405, 54, 56, 35], ziel: [390, 131], blick: "hinten" },
+  fernseher: { name: "Fernseher", flaeche: [482, 48, 60, 52], ziel: [468, 131], blick: "hinten" },
+  tvkasten: { name: "Fernsehkastl", flaeche: [478, 100, 68, 26], ziel: [468, 131], blick: "hinten" },
+  flughafen: { name: "Fenster zum Flughafen", flaeche: [552, 14, 82, 76], ziel: [560, 130], blick: "hinten" },
   poster: { name: "Knight-Rider-Poster", flaeche: [313, 18, 62, 46], ziel: [344, 131], blick: "hinten" },
-  kasten: { name: "Kasten", flaeche: [66, 28, 52, 98], ziel: [92, 130], blick: "hinten" },
+  kasten: { name: "Kasten", flaeche: [66, 28, 52, 98], ziel: [56, 130], blick: "hinten" },
   bett: { name: "Bett", flaeche: [302, 78, 80, 49], ziel: [342, 131], blick: "hinten" },
   schreibtisch: { name: "Schreibtisch", flaeche: [390, 89, 78, 38], ziel: [430, 131], blick: "hinten" },
   tuer: { name: "Tür", flaeche: [16, 34, 46, 91], ziel: [40, 129], blick: "hinten" },
@@ -49,7 +56,7 @@ function wandUndBoden(p) {
 
   p.rect("#a86f42", 0, 126, RAUM_BREITE, 34);
   // Dielen laufen perspektivisch auf die Raummitte zu
-  for (let i = -30; i <= 30; i++) p.linie("#84522e", 240 + i * 16, 126, 240 + i * 24, 160);
+  for (let i = -30; i <= 34; i++) p.linie("#84522e", 240 + i * 16, 126, 240 + i * 24, 160);
   for (const y of [133, 143, 154]) {
     for (let x = (y * 7) % 60; x < RAUM_BREITE; x += 74) p.rect("#84522e", x, y, 20, 1);
   }
@@ -87,6 +94,35 @@ function tuer(p, s) {
   p.rect("#17171f", 55, 83, 2, 2);
 }
 
+const OUTFIT_AM_BUEGEL = {
+  alltag: (p, x) => {
+    p.rect("#7a7d86", x, 47, 13, 20);
+    p.rect("#25252e", x + 2, 46, 9, 22);
+    for (let j = 49; j < 68; j += 4) p.rect("#454552", x + 2, j, 9, 1);
+    p.rect("#3a6ea8", x + 2, 69, 9, 28);
+    p.rect("#24150d", x + 6, 75, 1, 22);
+  },
+  hemd: (p, x) => {
+    p.rect("#bcc8de", x, 47, 13, 20);
+    p.rect("#f1f4fb", x + 2, 46, 9, 22);
+    p.rect("#7f8dac", x + 6, 49, 1, 18);
+    p.rect("#5a3a20", x + 2, 68, 9, 1);
+    p.rect("#565a6e", x + 2, 69, 9, 28);
+    p.rect("#24150d", x + 6, 75, 1, 22);
+  },
+  bade: (p, x) => {
+    p.rect("#ffd37a", x + 1, 47, 11, 2);
+    p.rect("#e2553f", x + 1, 49, 11, 12);
+    p.rect("#24150d", x + 6, 54, 1, 7);
+    p.rect("#ffd37a", x + 3, 52, 2, 1);
+    p.rect("#ffd37a", x + 8, 56, 2, 1);
+    for (const d of [1, 7]) { // Schlapfen baumeln darunter
+      p.rect("#1d3f80", x + d, 68, 5, 12);
+      p.rect("#4f8ce8", x + d, 71, 5, 3);
+    }
+  },
+};
+
 function kasten(p, s) {
   p.raster(WAND_DUNKEL, 118, 34, 3, 90);
   p.rect(HOLZ_TIEF, 66, 30, 52, 96);
@@ -95,16 +131,16 @@ function kasten(p, s) {
   if (s.kastenOffen) {
     p.rect("#24150d", 69, 34, 46, 85);
     p.rect("#b9b3a4", 69, 42, 46, 1);
-    // Hemden, Jacken und ein Stapel Schachteln
-    const kleider = ["#3f72b0", "#c0392b", "#efe0c0", "#25252e", "#4a9048", "#f2b134", "#5a6f94"];
-    kleider.forEach((f, i) => {
-      p.rect("#b9b3a4", 73 + i * 6, 41, 1, 3);
-      p.rect(f, 71 + i * 6, 44, 5, 30 + ((i * 5) % 11));
-      p.rect("#24150d", 71 + i * 6, 44, 1, 2);
+    // Drei Outfits am Kleiderbügel; was er gerade trägt, fehlt hier
+    ["alltag", "hemd", "bade"].forEach((name, i) => {
+      const x = 71 + i * 15;
+      p.rect("#d8d2c2", x + 6, 40, 1, 4);
+      p.linie("#d8d2c2", x + 6, 43, x + 1, 46);
+      p.linie("#d8d2c2", x + 6, 43, x + 11, 46);
+      if (s.kleidung !== name) OUTFIT_AM_BUEGEL[name](p, x);
     });
     p.rect("#b0774a", 74, 104, 22, 15);
     p.rect("#cf9763", 74, 104, 22, 2);
-    p.rect("#d9634c", 78, 95, 15, 9);
     p.rect("#ffffff", 100, 113, 12, 5);
     p.rect("#c0392b", 100, 117, 12, 1);
     for (const x of [62, 116]) { // aufgeklappte Türen
@@ -320,6 +356,11 @@ function bett(p, s) {
   p.rect("#fff4dc", 349, 94, 5, 17);
   p.rect("#2f5a92", 318, 113, 13, 4);
   p.rect("#1f3f6b", 318, 116, 13, 1);
+  if (s.broesel) {
+    for (let i = 0; i < 26; i++) {
+      p.rect(i % 3 ? "#ffc94a" : "#e08a2a", 311 + ((i * 17) % 58), 91 + ((i * 7) % 12), i % 4 ? 1 : 2, 1);
+    }
+  }
 
 
   if (!s.rucksack) {
@@ -337,7 +378,7 @@ function bett(p, s) {
   }
 }
 
-function schreibtisch(p) {
+function schreibtisch(p, s) {
   p.rect(HOLZ_TIEF, 390, 89, 78, 5);
   p.rect(HOLZ_HELL, 390, 88, 78, 3);
   p.rect(HOLZ, 392, 94, 4, 33);
@@ -364,8 +405,12 @@ function schreibtisch(p) {
   p.rect("#17171f", 448, 66, 9, 1);
   p.rect("#a89d84", 450, 73, 5, 5);
   for (const y of [81, 83, 85]) p.rect("#8d8470", 447, y, 11, 1);
-  p.rect("#3f6fb0", 396, 81, 6, 7); // Häferl
-  p.rect("#6f9bd1", 396, 81, 6, 1);
+  p.rect("#3f6fb0", 462, 82, 5, 6); // Häferl
+  p.rect("#6f9bd1", 462, 82, 5, 1);
+  if (!s.handyGenommen) {
+    p.rect("#0c0c12", 392, 85, 11, 3);
+    p.rect("#7fd4f2", 393, 85, 9, 1);
+  }
   // Drehsessel
   p.raster("#5e3a22", 408, 129, 24, 2);
   p.rect("#17171f", 410, 98, 20, 13);
@@ -376,6 +421,174 @@ function schreibtisch(p) {
   p.rect("#45454f", 419, 117, 2, 9);
   p.rect("#45454f", 411, 126, 18, 2);
   for (const x of [410, 419, 428]) p.rect("#17171f", x, 128, 2, 2);
+}
+
+// Alter Röhrenfernseher auf einem Kastl
+function fernseher(p) {
+  p.rect(HOLZ_TIEF, 478, 101, 68, 26);
+  p.rect(HOLZ_HELL, 477, 100, 70, 3);
+  p.rect("#4e2f1c", 481, 105, 62, 8);
+  p.rect("#17171f", 486, 107, 24, 6); // Videorekorder
+  p.rect("#3d3d4b", 488, 108, 12, 2);
+  p.rect("#59e08a", 503, 109, 5, 2);
+  for (const [i, f] of ["#c0392b", "#3f72b0", "#f2b134", "#efe0c0", "#4a9048"].entries()) p.rect(f, 518 + i * 4, 106, 3, 7);
+  p.rect(HOLZ, 481, 115, 30, 9);
+  p.rect(HOLZ, 513, 115, 30, 9);
+  p.rect("#f2c84b", 495, 118, 3, 2);
+  p.rect("#f2c84b", 526, 118, 3, 2);
+  p.linie("#8b8b9c", 511, 57, 500, 44); // Antenne
+  p.linie("#8b8b9c", 511, 57, 524, 46);
+  p.rect("#e4e6ee", 499, 43, 2, 2);
+  p.rect("#e4e6ee", 524, 45, 2, 2);
+  p.rect("#2a1a10", 483, 57, 58, 41);
+  p.rect("#6b4227", 483, 57, 58, 39);
+  p.rect("#8d5a34", 483, 57, 58, 1);
+  p.rect("#17171f", TV.x - 2, TV.y - 2, TV.b + 4, TV.h + 4);
+  p.rect("#c9ccd6", 533, 62, 5, 5);
+  p.rect("#c9ccd6", 533, 70, 5, 5);
+  p.rect("#17171f", 535, 62, 1, 3);
+  for (const y of [80, 82, 84, 86, 88]) p.rect("#2a1a10", 533, y, 6, 1);
+  p.rect(HOLZ_TIEF, 488, 98, 5, 2);
+  p.rect(HOLZ_TIEF, 531, 98, 5, 2);
+}
+
+const TV = { x: 487, y: 61, b: 42, h: 32 };
+const tvBild = leinwand(TV.b, TV.h);
+
+const AGENT = [
+  "...xxx...", "...xxx...", "...sss...", "....s....", "..xxwxx..", ".xxxwxxx.", ".xxxrxxx.", ".xxxwxxx.",
+  ".xxxxxxx.", ".x.xxx.x.", "...xxx...", "..xx.xx..", "..xx.xx..", "..xx.xx..", "..xx.xx..", ".xxx.xxx.",
+];
+
+// Kurze Schleife im Stil des berühmten Vorspanns: Punkt, Pistolenlauf, Agent, roter Vorhang, 007
+function zeigeFilm(zeit) {
+  const p = stift(tvBild.getContext("2d")), t = (zeit % 10000) / 1000;
+  p.rect("#050508", 0, 0, TV.b, TV.h);
+  if (t < 1.4) {
+    p.ellipse("#ffffff", Math.round(t * 32) - 2, 16, 4, 4);
+  } else if (t < 7.6) {
+    p.rect("#3c3c46", 0, 0, TV.b, TV.h);
+    for (let i = 0; i < 12; i++) { // gedrehte Züge des Laufs
+      const w = (i / 12) * Math.PI * 2;
+      for (let r = 14; r < 28; r++) p.rect(i % 2 ? "#17171f" : "#777784", 21 + Math.cos(w + r / 14) * r, 16 + Math.sin(w + r / 14) * r, 3, 3);
+    }
+    p.ellipse("#17171f", 21, 16, 15, 15);
+    p.ellipse("#f4f4f8", 21, 16, 13, 13);
+    const farben = { x: "#0c0c12", s: "#e0a27a", w: "#ffffff", r: "#0c0c12" };
+    const x = t < 4 ? Math.round(6 + ((t - 1.4) / 2.6) * 11) : 17;
+    p.bild(AGENT, farben, x, 9);
+    if (t < 4 && Math.floor(t * 5) % 2) p.rect("#f4f4f8", x + 1, 24, 2, 1);
+    if (t >= 4) { // er dreht sich um und zielt
+      p.rect("#0c0c12", 13, 14, 6, 2);
+      p.rect("#4a4a55", 10, 13, 4, 1);
+      if (t > 4.5 && t < 4.75) p.ellipse("#ffd37a", 8, 13, 2, 2);
+    }
+    if (t > 5) { // roter Vorhang fließt herunter
+      for (let i = 0; i < TV.b; i++) p.rect("#b3121f", i, 0, 1, Math.max(0, Math.round((t - 5) * 16 + Math.sin(i * 0.9) * 3)));
+    }
+  } else {
+    p.rect("#b3121f", 0, 0, TV.b, TV.h);
+    const null0 = ["xxxxx", "xx.xx", "xx.xx", "xx.xx", "xx.xx", "xx.xx", "xx.xx", "xx.xx", "xxxxx"];
+    const sieben = ["xxxxx", "xxxxx", "...xx", "..xxx", "..xx.", ".xxx.", ".xx..", ".xx..", ".xx.."];
+    for (const [dx, f] of [[1, "#4a0610"], [0, "#ffd97a"]]) {
+      p.bild(null0, { x: f }, 8 + dx, 11 + dx);
+      p.bild(null0, { x: f }, 15 + dx, 11 + dx);
+      p.bild(sieben, { x: f }, 22 + dx, 11 + dx);
+      p.rect(f, 27 + dx, 11 + dx, 9, 1); // Lauf
+      p.rect(f, 27 + dx, 13 + dx, 6, 1);
+      p.rect(f, 29 + dx, 14 + dx, 1, 2);
+    }
+  }
+  for (let y = Math.floor(zeit / 60) % 3; y < TV.h; y += 3) p.rect("rgba(0, 0, 0, 0.18)", 0, y, TV.b, 1);
+  return tvBild;
+}
+
+// Zweites Fenster mit Blick auf den Flughafen
+const FF = { x: 557, y: 18, b: 72, h: 66 };
+const ffBild = leinwand(FF.b, FF.h);
+let ffHinten = null;
+
+function flughafenHintergrund() {
+  if (ffHinten) return ffHinten;
+  ffHinten = leinwand(FF.b, FF.h);
+  const p = stift(ffHinten.getContext("2d"));
+  const himmel = ["#3d4f8f", "#5b62a3", "#8a70a8", "#c27f9b", "#ee9a78", "#ffb75c"];
+  himmel.forEach((f, i) => {
+    p.rect(f, 0, i * 8, FF.b, 8);
+    if (i) p.raster(himmel[i - 1], 0, i * 8, FF.b, 2);
+  });
+  p.rect("#ffc9a0", 8, 13, 18, 1);
+  p.rect("#ffc9a0", 40, 21, 24, 1);
+  for (let x = 0; x < FF.b; x++) p.rect("#6d4a72", x, 44 - Math.round(Math.sin(x / 11) * 2), 1, 8); // Hügel
+  p.rect("#46325c", 38, 40, 34, 9); // Terminal
+  p.rect("#35264a", 38, 40, 34, 1);
+  for (let x = 40; x < 71; x += 4) p.rect("#ffd37a", x, 43, 3, 2);
+  p.rect("#523a66", 28, 28, 4, 21); // Tower
+  p.rect("#35264a", 25, 23, 10, 6);
+  p.rect("#ffe9a0", 26, 25, 8, 2);
+  p.rect("#35264a", 29, 19, 1, 4);
+  p.rect("#4d6a4a", 0, 48, FF.b, 18);
+  p.rect("#3d3d4b", 0, 51, FF.b, 9); // Piste
+  p.rect("#5a5a68", 0, 51, FF.b, 1);
+  for (let x = 2; x < FF.b; x += 9) p.rect("#f4f4f8", x, 55, 5, 1);
+  return ffHinten;
+}
+
+const FLUGZEUG = [
+  "w...............",
+  "ww..............",
+  "rww.............",
+  "rwwwwwwwwwwwww..",
+  "gwfwfwfwfwfwfwcw",
+  ".gggggwwwggggg..",
+  ".....www........",
+  "....ww..........",
+];
+const FLUGZEUG_HOCH = [ // Nase nach oben
+  "............cw..",
+  "w.........wfww..",
+  "ww......wfwwg...",
+  "rww...wfwwg.....",
+  "rwwwwfwwwg......",
+  ".gwfwwwg........",
+  "..ggwwww........",
+  "......www.......",
+];
+const FLUG_FARBEN = { w: "#f4f4f8", r: "#c0392b", g: "#a8adbd", f: "#3f5f8a", c: "#24384a" };
+
+function zeigeFlughafen(zeit) {
+  const ctx = ffBild.getContext("2d"), p = stift(ctx), t = (zeit % 16000) / 1000;
+  ctx.drawImage(flughafenHintergrund(), 0, 0);
+  const an = Math.floor(zeit / 500) % 2;
+  p.rect(an ? "#ff5a4a" : "#7a2530", 29, 18, 1, 1);
+  for (let x = 1; x < FF.b; x += 8) p.rect((x + Math.floor(zeit / 200)) % 3 ? "#ffe9a0" : "#ffffff", x, 60, 1, 1);
+  let x, y, bild = FLUGZEUG, rollt = false;
+  if (t < 7) { // Start: anrollen, beschleunigen, abheben
+    x = -16 + t * t * 2.1;
+    const luft = Math.max(0, x - 26);
+    y = 47 - luft * 0.75;
+    rollt = luft === 0;
+    if (luft > 3) bild = FLUGZEUG_HOCH;
+  } else if (t > 8) { // Landung: hereinschweben, aufsetzen, ausrollen
+    const u = t - 8;
+    x = -18 + 27 * u - 1.35 * u * u;
+    y = Math.min(47, 14 + (x + 18) * 0.75);
+    rollt = y === 47;
+    if (rollt && x < 38) p.rect("#d8d8e0", x + 3, 55, 5, 1), p.rect("#d8d8e0", x, 54, 3, 1); // Reifenrauch
+  } else return ffBild;
+  p.bild(bild, FLUG_FARBEN, Math.round(x), Math.round(y));
+  if (rollt) p.rect("#17171f", x + 5, 55, 2, 1), p.rect("#17171f", x + 12, 54, 1, 2);
+  if (an) p.rect("#ff5a4a", x + 7, y + 7, 1, 1);
+  return ffBild;
+}
+
+function flughafenRahmen(p) {
+  p.rect(HOLZ_TIEF, 552, 13, 82, 1);
+  for (const [x, y, b, h] of [[553, 14, 80, 4], [553, 84, 80, 3], [553, 14, 4, 72], [629, 14, 4, 72]]) p.rect(LEISTE, x, y, b, h);
+  p.rect(LEISTE_DUNKEL, 557, 17, 72, 1);
+  p.rect(LEISTE, 549, 86, 88, 4);
+  p.rect(LEISTE_DUNKEL, 549, 90, 88, 2);
+  p.raster(WAND_DUNKEL, 551, 92, 84, 3);
 }
 
 function teppich(p) {
@@ -413,7 +626,9 @@ function vorderbild(s) {
   kaktus(p, s);
   poster(p);
   bett(p, s);
-  schreibtisch(p);
+  schreibtisch(p, s);
+  fernseher(p);
+  flughafenRahmen(p);
   teppich(p);
   vorneFuer = schluessel;
   return vorne;
@@ -439,6 +654,7 @@ export function zeichneRaum(ctx, s, zeit) {
   p.linie("#4b2d52", rx, ry, rx - 5, 72);
   p.linie("#4b2d52", rx, ry, rx + 5, 72);
 
+  ctx.drawImage(zeigeFlughafen(zeit), FF.x, FF.y);
   ctx.drawImage(vorderbild(s), 0, 0);
 
   // Stereoanlage: Platte dreht sich, Pegel zucken, Noten steigen auf
@@ -463,6 +679,16 @@ export function zeichneRaum(ctx, s, zeit) {
     p.rect("#ffffff", 236, 65, 1, 5);
     p.rect("#ffffff", 234, 67, 5, 1);
   }
+  if (s.fernseherAn) {
+    ctx.drawImage(zeigeFilm(zeit), TV.x, TV.y);
+    ctx.fillStyle = `rgba(150, 190, 255, ${0.07 + 0.02 * Math.sin(zeit / 90)})`;
+    ctx.fillRect(476, 127, 74, 20);
+    ctx.fillRect(484, 147, 58, 6);
+  } else {
+    p.rect("#26302f", TV.x, TV.y, TV.b, TV.h);
+    p.linie("#43504e", TV.x + 5, TV.y + 12, TV.x + 14, TV.y + 3, 2);
+  }
+  if (!s.handyGenommen && zeit % 3000 < 500) p.rect("#ffffff", 393, 85, 9, 1); // neue Nachricht
   // Lauflicht am Auto im Poster
   const lauf = Math.floor(zeit / 90) % 20, stelle = lauf < 10 ? lauf : 20 - lauf;
   p.rect("#a01820", 338 + Math.max(0, stelle - 1), 49, stelle ? 4 : 3, 1);

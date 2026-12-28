@@ -93,7 +93,7 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
 .mg-satz { grid-area: satz; margin: 0; min-height: 1.6em; text-align: center; font-size: 13px; }
 .mg-verben { grid-area: verben; display: grid; grid-template-columns: repeat(3, 1fr); }
 .mg-verben button { min-height: 44px; padding: 0 4px; text-align: left; color: var(--verb); }
-.mg-inventar { grid-area: inventar; display: flex; flex-direction: column; align-items: stretch; min-height: 132px; }
+.mg-inventar { grid-area: inventar; display: grid; grid-template-columns: 1fr 1fr; align-content: start; min-height: 132px; }
 .mg-inventar button { min-height: 44px; padding: 0 4px; text-align: left; color: var(--tasche); }
 .mg-inventar p { margin: 0; padding: 12px 4px; color: #8f86ad; }
 .mg-pult button[aria-pressed="true"] { color: var(--aktiv); }
@@ -108,7 +108,7 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
   .mg-sprache { font-size: 11px; }
   .mg-pult { grid-template: "satz" auto "verben" auto "inventar" auto / 1fr; }
   .mg-verben button { text-align: center; font-size: 11px; }
-  .mg-inventar { flex-flow: row wrap; justify-content: center; gap: 0 14px; min-height: 44px; border-top: 2px solid #2b2148; }
+  .mg-inventar { display: flex; flex-flow: row wrap; justify-content: center; gap: 0 14px; min-height: 44px; border-top: 2px solid #2b2148; }
 }
 
 /* Handy quer: Bühne links, Pult rechts */
@@ -120,5 +120,5 @@ button:focus-visible { outline: 2px solid var(--aktiv); outline-offset: -2px; }
   .mg-sprache { font-size: 10px; }
   .mg-pult { grid-template: "satz" auto "verben" auto "inventar" auto / 1fr; padding: 6px 8px; font-size: 9px; }
   .mg-satz { font-size: 9px; }
-  .mg-inventar { flex-flow: row wrap; min-height: 44px; }
+  .mg-inventar { display: flex; flex-flow: row wrap; min-height: 44px; }
 }
