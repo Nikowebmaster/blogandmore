@@ -70,6 +70,22 @@ LEUTE.pommesfrau = {
   },
 };
 
+LEUTE.kassafrau = {
+  farben: { h: "#b0603a", s: "#efc09c", S: "#c98f6c", l: "#fbd8ba", B: "#7a4426", e: "#fff6ea", b: "#4a6a8a", n: "#dca080", L: "#c43a4a" },
+  hemd: "#c0508a", hemdDunkel: "#94386a",
+  drueber(p, x, y) {
+    p.ellipse("#b0603a", x, y - 2, 7, 4); // hochgesteckte Haare
+    p.rect("#cf7c50", x - 3, y - 5, 5, 1);
+    for (const dx of [-6, 1]) { // Brille
+      p.rect("#2a2028", x + dx, y + 8, 5, 1);
+      p.rect("#2a2028", x + dx, y + 11, 5, 1);
+      p.rect("#2a2028", x + dx, y + 8, 1, 4);
+      p.rect("#2a2028", x + dx + 4, y + 8, 1, 4);
+    }
+    for (let i = -4; i < 5; i += 2) p.rect("#fff8ea", x + i, y + 21 + (Math.abs(i) < 3 ? 1 : 0)); // Perlenkette
+  },
+};
+
 /** x = Mitte, y = Oberkante des Kopfes, bis = untere Kante (dahinter verschwindet die Figur). */
 export function zeichneMensch(ctx, p, wer, x, y, bis, { spricht = false, blinzelt = false, winkt = null } = {}) {
   const { farben, hemd, hemdDunkel, drueber, breit = 0, streifen = false } = LEUTE[wer];

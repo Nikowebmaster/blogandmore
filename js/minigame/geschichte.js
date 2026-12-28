@@ -31,10 +31,11 @@ export const GEGENSTAENDE = {
     },
   },
   pommes: {
-    name: "Pommes", schau: "Goldgelb und viel zu heiß. Für mich? Oder für wen anderen?",
-    selbst: async (g) => {
+    name: "Pommes", schau: "Goldgelb und viel zu heiß. Freibadpommes sind die besten Pommes.",
+    benutze: async (g) => {
+      await g.essen("pommes");
       g.verbrauche("pommes");
-      await g.sag("Mmmh. Weg sind sie.");
+      await g.pose("Weg sind sie. Und kein einziger Fleck!");
     },
   },
   rucksack: { name: "Rucksack", schau: "Jause, Pflaster, Ladekabel. Ich bin bereit für alles." },
@@ -49,7 +50,27 @@ export const START = [
 // Wenn man ihn selbst antippt
 export const POSE_SPRUECHE = ["Läuft bei mir.", "Na, wer ist der Beste?", "Peng, peng!", "Passt, wackelt und hat Luft."];
 // Einmal je Besuch, wenn er am X6 vorbeigeht
-export const BEIM_X6 = "Eh kloar, ein typischer Typ!";
+export const BEIM_X6 = (g) => g.sag("Eh kloar, ein typischer Typ!");
+
+// Freibad: Die Kassafrau macht das Fenster auf, grüßt und macht es wieder zu
+export const KASSAGRUSS = async (g) => {
+  const schieb = async (auf) => {
+    g.s.kassaAuf = auf;
+    g.s.kassaSeit = performance.now();
+    await g.warte(400);
+  };
+  await schieb(true);
+  await g.sag("Hallo Chris!", "kassafrau");
+  await schieb(false);
+};
+
+export const DAMENSPRUCH = (g) => g.sag(
+  g.s.kleidung !== "bade" ? "So viel Gewand bei der Hitze, Chris? Das ist ein Freibad, nicht der Opernball!"
+    : g.s.arschbomben ? "Achtung, da kommt er wieder! Handtücher in Sicherheit!"
+      : "Na, Chris, trägst du die Badehose oder trägt sie dich?",
+  "blonde",
+);
+
 
 // Das reden die zwei Stammgäste nebenbei, solange man in der Nähe ist
 export const STAMMGAESTE = [
@@ -85,7 +106,7 @@ export function standardSpruch(verb) {
  * Für jedes Ding: Verb → Text, Liste von Texten oder Funktion.
  * Funktionen bekommen das Spiel "g" mit: g.s (Zustand), g.sag(), g.greif(),
  * g.gib(), g.musik(), g.fernsehen(), g.tippen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) g.wechsle() (Raum),
- * g.blinken(), g.waehleFahrziel(), g.fahre(), g.losfahren() (Tesla), g.werfen(), g.essen(),
+ * g.blinken(), g.waehleFahrziel(), g.fahre(), g.losfahren() (Tesla), g.werfen(), g.essen(), g.bahn(), g.eintauchen(), g.geh(), g.warte(),
  * g.verbrauche() (Gegenstand weg), g.ort() und g.ende(). g.sag(text, "marco") lässt eine Nebenfigur reden.
  */
 const lade = async (g, auf) => {
@@ -280,38 +301,49 @@ const rutschen = async (g) => {
   await g.pose("Noch einmal! Noch einmal!");
 };
 
+// Nach jeder Arschbombe geht er zu den Damen hinüber und holt sich das Lob ab
+const arschbombe = async (g, sprung, gross, spruch) => {
+  await g.bahn(sprung);
+  await g.eintauchen(gross, 1240, 258);
+  await g.pose(spruch);
+  await g.geh(1352, 266);
+  const erste = !g.s.arschbomben++;
+  if (erste) {
+    await g.sag("Chris! Das war die beste Arschbombe, die wir jemals gesehen haben!", "blonde");
+    await g.sag("Die allerbeste! Ich bin bis zum Hut nass.", "bruenette");
+    return g.pose("Man tut, was man kann.");
+  }
+  await g.sag("Schon wieder! Das ist jetzt die beste Arschbombe aller Zeiten!", g.s.arschbomben % 2 ? "blonde" : "bruenette");
+};
+
 const vomDreier = async (g) => {
   if (g.s.kleidung !== "bade") return ohneBadehose(g);
   await g.bahn("dreierHinauf");
-  await g.sag("Drei Meter. Das mach ich mit links.");
-  await g.bahn("dreierSprung");
-  await g.eintauchen(1.5, 1096, 258);
-  await g.pose("Arschbombe! Das halbe Becken ist leer.");
+  await g.sag("Drei Meter. Jetzt zeig ich euch eine Arschbombe!");
+  await arschbombe(g, "dreierSprung", 1.6, "ARSCHBOMBE! Das halbe Becken ist leer.");
 };
 
 const vomFuenfer = async (g) => {
   if (g.s.kleidung !== "bade") return ohneBadehose(g);
   await g.bahn("fuenferHinauf");
-  if (!g.s.vomFuenfer) await g.sag("Uiuiui. Von unten hat das viel niedriger ausgeschaut.");
-  await g.sag("Turbo Boost!");
-  await g.bahn("fuenferSprung");
-  await g.eintauchen(1, 1096, 258);
-  g.s.vomFuenfer = true;
-  await g.pose("Ein Köpfler vom Fünfer! Hat das wer gesehen?");
+  await g.sag("Uiuiui. Von unten hat das viel niedriger ausgeschaut.");
+  await g.sag("Turbo Boost! ARSCHBOMBE!");
+  await arschbombe(g, "fuenferSprung", 2.3, "Vom Fünfer! Das hat man bis zur Brauerei gehört.");
 };
 
 const damenReden = async (g) => {
+  if (g.s.arschbomben) {
+    await g.sag("Na, wie war ich?");
+    await g.sag("Das war die beste Arschbombe, die wir jemals gesehen haben!", "bruenette");
+    return g.sag("Und wir liegen jeden Sommer neben dem Sprungturm. Wir kennen uns aus.", "blonde");
+  }
   await g.sag("Servus, die Damen! Ist die Sonne stark genug?");
   await g.sag("Stark genug. Du stehst nur gerade davor.", "blonde");
-  await g.sag("Oh. Pardon.");
-  if (!g.s.vomFuenfer) {
-    await g.sag("Wenn du vom Fünfer springst, schauen wir vielleicht zu.", "bruenette");
-    return g.sag("Vom Fünfer? Kein Problem. Glaub ich.");
-  }
-  await g.sag("Warst du das vorhin am Fünfer? Acht Punkte!", "bruenette");
-  await g.sag("Nur acht?");
-  await g.sag("Zwei Punkte Abzug. Wir sind nass geworden.", "blonde");
+  await g.sag("Zeig uns lieber eine ordentliche Arschbombe!", "bruenette");
+  await g.sag("Eine Arschbombe? Da seid ihr beim Richtigen.");
 };
+
+const kassaReden = (g) => KASSAGRUSS(g).then(() => g.sag("Servus! Und schon ist wieder zu."));
 
 const pommesBestellen = async (g) => {
   if (g.hat("pommes")) return g.sag("Zuerst ess ich die eine Portion auf.");
@@ -320,15 +352,7 @@ const pommesBestellen = async (g) => {
   await g.greif();
   g.gib("pommes");
   await g.sag("Na also, es geht ja. Das erzähl ich dem Kebabmann.");
-};
-
-const pommesSchenken = async (g) => {
-  await g.greif();
-  g.verbrauche("pommes");
-  g.s.damenGefuettert = true;
-  await g.sag("Pommes für die Damen!");
-  await g.sag("Oh, danke! Endlich einer, der mitdenkt.", "bruenette");
-  await g.sag("Aber stell dich bitte nicht wieder in die Sonne.", "blonde");
+  await g.sag("Und jetzt gleich essen, solange sie heiß sind.");
 };
 
 /* ---------- Marco ---------- */
@@ -488,7 +512,7 @@ export const REAKTIONEN = {
     druecke: "Noch tiefer geht der nicht.", rede: "Na, wie ist die Luft da unten?",
   },
   dreier: { schau: "Das Dreimeterbrett. Zum Aufwärmen.", benutze: vomDreier, gehe: vomDreier, druecke: "Es wippt. Gutes Zeichen. Oder schlechtes." },
-  fuenfer: { schau: (g) => g.sag(g.s.vomFuenfer ? "Der Fünfer. Den hab ich bezwungen." : "Der Fünfer. Da oben ist die Luft schon dünner."), benutze: vomFuenfer, gehe: vomFuenfer, rede: "Du machst mir keine Angst. Ein bisserl vielleicht." },
+  fuenfer: { schau: (g) => g.sag(g.s.arschbomben ? "Der Fünfer. Für die ganz großen Arschbomben." : "Der Fünfer. Da oben ist die Luft schon dünner."), benutze: vomFuenfer, gehe: vomFuenfer, rede: "Du machst mir keine Angst. Ein bisserl vielleicht." },
   sprungturm: { schau: "Der Sprungturm. Unten drei Meter, oben fünf.", benutze: vomDreier },
   rutsche: { schau: "Die Rutsche! Offiziell für Kinder. Aber wer kontrolliert das schon?", benutze: rutschen, gehe: rutschen },
   schwimmer: {
@@ -499,7 +523,8 @@ export const REAKTIONEN = {
   damen: { schau: "Zwei Damen in der Sonne. Sehr entspannt, sehr elegant. Ich zieh einmal den Bauch ein.", rede: damenReden, benutze: "Frag ich lieber höflich.", nimm: "Also bitte! Man redet miteinander." },
   pommesfrau: { schau: "Sie hat die Fritteuse im Griff. Und die Warteschlange auch.", rede: pommesBestellen, benutze: pommesBestellen },
   pommestheke: { schau: "Die Pommestheke. Das Herz von jedem Freibad.", rede: pommesBestellen, benutze: pommesBestellen, nimm: "Eine Portion reicht mir." },
-  kassa: { schau: ["Eintritt fünf Euro.", "Nach fünf Uhr sitzt da keiner mehr. Ich bin also ganz legal da."], rede: "Hallo? ... Schon Feierabend.", benutze: "Schon geschlossen. Der Eintritt ist heute geschenkt." },
+  kassafrau: { schau: "Die gute Seele vom Freibad. Sie kennt mich, seit ich Schwimmflügel getragen hab.", rede: kassaReden, benutze: kassaReden, oeffne: kassaReden, druecke: kassaReden },
+  kassa: { schau: "Eintritt fünf Euro. Stammgäste winkt sie durch.", rede: kassaReden, benutze: kassaReden },
   behindertenschild: { schau: ["Ein Behindertenparkplatz. Und wer steht drauf? Der X6.", "Tief ist er ja, aber das zählt nicht als Ausweis."], nimm: "Das Schild bleibt. Der X6 sollte weg." },
   parkschild: { schau: "Parkplatz. Um die Zeit sogar gratis." },
   seitengasse: { schau: "Eine Seitengasse. Führt zu anderen Kebabständen, aber wozu?", gehe: "Da war ich schon. Da gibt's kein Kebab." },
@@ -674,12 +699,6 @@ KOMBINATIONEN.steinchen = {
   x6: "Lieber nicht. Den Besitzer will ich nicht kennenlernen.",
   zimmerfenster: "Da ist ja keiner daheim. Ich steh ja hier.",
 };
-KOMBINATIONEN.pommes = {
-  damen: pommesSchenken,
-  schwimmer: "Pommes ins Becken? Dann gibt's Ärger mit dem Bademeister.",
-  kebabmann: "Dem Kebabmann fremde Pommes zeigen? Das wär unhöflich.",
-  tesla: "Fettfinger im Tesla? Niemals.",
-};
 KOMBINATIONEN.geld = {
   pommesfrau: async (g) => {
     await g.sag("Einen Fünfziger kann ich nicht wechseln. Nimm das Handy!", "pommesfrau");
@@ -708,7 +727,7 @@ KOMBINATIONEN.handy = {
   pommesfrau: pommesBestellen,
   pommestheke: pommesBestellen,
   schwimmer: "Das Handy ins Wasser? Dann steht der Tesla für immer da.",
-  damen: "Nach der Nummer fragen? Zuerst ein Sprung vom Fünfer, dann schauen wir weiter.",
+  damen: "Nach der Nummer fragen? Zuerst eine Arschbombe, dann schauen wir weiter.",
   kebabmann: async (g) => {
     await g.sag("Mit dem Handy zahlen geht nicht. Nur bar. Wegen der Steuern.", "kebabmann");
     await bargeldSuchen(g);

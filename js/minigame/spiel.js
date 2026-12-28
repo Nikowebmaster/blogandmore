@@ -26,8 +26,8 @@ const neuerZustand = () => ({
   ventilWarOffen: false, gelaeutet: false, steinchenGenommen: false, steinFliegtSeit: null,
   marcoDa: false, marcoWinkt: false, marcoGeweckt: false,
   bestellt: false, kebabGekauft: false, satt: false, fleckAuf: null,
-  vorbeiGesagt: false, murmelt: null, // Stammgast, der gerade nebenbei redet
-  platsch: null, kannSpringen: false, vomFuenfer: false, damenGefuettert: false,
+  vorbeiGesagt: [], murmelt: null, // Stammgast, der gerade nebenbei redet
+  platsch: null, arschbomben: 0, kassaAuf: false, kassaSeit: 0,
   redet: null, // Nebenfigur, die gerade spricht
 });
 
@@ -144,7 +144,7 @@ let murmelStart = null, murmelZeile = 0;
 
 function betritt(name) {
   raum = RAEUME[name];
-  s.vorbeiGesagt = false;
+  s.vorbeiGesagt = [];
   murmelStart = null;
   canvas.setAttribute("aria-label", raum.beschreibung);
   schalteMusik(s.musikAn && raum === ZIMMER); // draußen hört man die Anlage nicht
@@ -210,11 +210,12 @@ async function werfen() {
 // Vier Bissen, der Kebab wird kleiner und die Sauce tropft aufs Gewand
 const ESSZEIT = 5600;
 const bissen = (zeit) => Math.min(3, Math.floor(((zeit - held.isstSeit) / ESSZEIT) * 4));
-async function essen() {
+async function essen(was = "essen") {
+  held.isst = was;
   held.isstSeit = performance.now();
   await kurzePause(ESSZEIT);
   held.isstSeit = null;
-  s.fleckAuf = s.kleidung; // der Fleck bleibt auf diesem Gewand
+  if (was === "essen") s.fleckAuf = s.kleidung; // der Fleck bleibt auf diesem Gewand
 }
 
 // Ein paar Sekunden aufs Handy schauen, per Klick überspringbar
@@ -263,9 +264,10 @@ async function bahn(name) {
   const meineRunde = runde;
   held.luft = true;
   for (const punkt of raum.wege[name]) {
-    const { x, y, ms, blick, drehung = 0, bogen = 0 } = punkt;
+    const { x, y, ms, blick, drehung = 0, bogen = 0, hocke = false } = punkt;
     const von = { x: held.x, y: held.y, drehung: held.drehung }, seit = performance.now();
     held.blick = blick;
+    held.hocke = hocke;
     for (let t = 0; t < 1;) {
       await new Promise(requestAnimationFrame);
       if (meineRunde !== runde) return;
@@ -287,7 +289,7 @@ async function eintauchen(gross, x, y) {
   await warte(1500);
   s.platsch = null;
   if (s.fleckAuf === "bade") s.fleckAuf = null; // die Sauce ist abgewaschen
-  Object.assign(held, { x, y, blick: "vorne", drehung: 0, strecke: 0, luft: false, versteckt: false });
+  Object.assign(held, { x, y, blick: "vorne", drehung: 0, hocke: false, strecke: 0, luft: false, versteckt: false });
 }
 
 function verbrauche(id) {
@@ -308,7 +310,7 @@ function weiterspielen() {
   held.blick = "vorne";
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, bahn, eintauchen, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, bahn, eintauchen, geh: geheZu, warte, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -377,6 +379,7 @@ async function erlebe(was) {
   const meineRunde = runde;
   ziel?.fertig(false);
   beschaeftigt = true;
+  await nebenbei;
   held.blick = "vorne";
   await was(spiel);
   if (meineRunde === runde) beschaeftigt = false;
@@ -420,11 +423,6 @@ function buehnenKlick(ereignis, erzwungenesVerb) {
   const v = erzwungenesVerb ?? verb;
   // Er selbst zählt nur, wenn man nicht gerade etwas hinter ihm benutzen will
   if (trifftHeld(x, y) && !(id === "tuer" && s.tuerOffen)) {
-    const selbst = v === "benutze" && erstes && GEGENSTAENDE[erstes].selbst; // Gegenstand an sich selbst benutzen
-    if (selbst) {
-      waehleVerb("gehe");
-      return erlebe(selbst);
-    }
     if (v === "gehe") return eigenerSpruch(POSE_SPRUECHE[naechsterSpruch++ % POSE_SPRUECHE.length], true);
     if (!id) {
       waehleVerb("gehe");
@@ -472,10 +470,10 @@ function pruefeHuegel(vorherX) {
 }
 
 async function pruefeVorbei(vorherX) {
-  const stelle = raum.vorbei;
-  if (!stelle || s.vorbeiGesagt || (vorherX - stelle.x) * (held.x - stelle.x) > 0) return;
-  s.vorbeiGesagt = true;
-  nebenbei = sag(stelle.text);
+  const stelle = !beschaeftigt && raum.vorbei?.find((v) => !s.vorbeiGesagt.includes(v) && (vorherX - v.x) * (held.x - v.x) <= 0);
+  if (!stelle) return;
+  s.vorbeiGesagt.push(stelle); // einmal je Besuch
+  nebenbei = stelle.tu(spiel);
   await nebenbei;
   nebenbei = null;
 }
@@ -603,7 +601,7 @@ function zeichneBild(zeit) {
   vorher = zeit;
   // Solange etwas passiert, beginnt die Wartezeit immer wieder von vorne
   if (beschaeftigt || ziel || gespraech) letzteAktion = zeit;
-  const vertreib = held.isstSeit !== null ? `essen${Math.floor((zeit - held.isstSeit) / 350) % 2}${bissen(zeit)}` : held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
+  const vertreib = held.isstSeit !== null ? `${held.isst}${Math.floor((zeit - held.isstSeit) / 350) % 2}${bissen(zeit)}` : held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
   if (vertreib) held.blick = "vorne";
   bewege(dt);
   kameraX += (kameraZiel() - kameraX) * Math.min(1, dt * 5);
@@ -637,10 +635,11 @@ function zeichneBild(zeit) {
     rucksack: s.rucksack && !held.luft, // der bleibt am Beckenrand
     pose: held.pose && !ziel ? Math.floor(zeit / 220) % 2 : null,
     zeitvertreib: vertreib,
-    fleck: held.isstSeit !== null ? bissen(zeit) : s.fleckAuf === s.kleidung ? 3 : 0,
+    fleck: held.isstSeit !== null && held.isst === "essen" ? bissen(zeit) : s.fleckAuf === s.kleidung ? 3 : 0,
     kleidung: s.kleidung,
+    hocke: held.hocke,
   }));
-  if (held.drehung) { // im Sprung oder auf der Rutsche, gedreht um die Körpermitte
+  if (held.drehung || held.hocke) { // im Sprung oder auf der Rutsche, gedreht um die Körpermitte
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.translate(fx, fy - 38);
@@ -674,7 +673,7 @@ function passeGroesseAn() {
 async function neustart() {
   const meineRunde = ++runde;
   s = neuerZustand();
-  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, isstSeit: null, versteckt: false, luft: false, drehung: 0 };
+  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, isstSeit: null, versteckt: false, luft: false, drehung: 0, hocke: false, isst: "essen" };
   blende = 0;
   betritt("zimmer");
   musik(false);

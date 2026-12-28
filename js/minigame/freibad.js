@@ -1,12 +1,13 @@
 // Vierter Raum: das Freibad mit Liegewiese, Pommestheke, Rutsche und Sprungturm.
 import { AUTO, zeichneTesla } from "./autos.js";
 import { zeichneMensch } from "./leute.js";
+import { DAMENSPRUCH, KASSAGRUSS } from "./geschichte.js";
 import { leinwand, stift } from "./pixel.js";
 
-const BREITE = 1360, HOEHE = 300, GRUND = 244;
+const BREITE = 1600, HOEHE = 300, GRUND = 244;
 const TESLA_X = 12, WASSER = 214;
 const BUDE_X = 604, WIRTIN = { x: 652, y: 170 };
-const LIEGEN = [{ x: 346, y: 252 }, { x: 466, y: 252 }];
+const LIEGEN = [{ x: 1372, y: 252 }, { x: 1482, y: 252 }];
 const RUTSCHTURM = 806, TURM = 1290;
 const BRETT = { drei: { x: 1212, y: 156 }, fuenf: { x: 1182, y: 106 } };
 const RUTSCHE = [[826, 118], [838, 126], [850, 142], [862, 152], [878, 157], [892, 166], [906, 186], [920, 200], [938, 207]];
@@ -17,10 +18,11 @@ const DINGE = {
   sprungturm: { name: "Sprungturm", flaeche: [1274, 76, 52, 170], ziel: [1306, 258], blick: "hinten" },
   rutsche: { name: "Rutsche", flaeche: [786, 74, 156, 142], ziel: [RUTSCHTURM, 258], blick: "hinten" },
   tesla: { name: "Tesla", flaeche: [TESLA_X, 188, 174, 60], ziel: [120, 262], blick: "hinten" },
-  kassa: { name: "Kassa", flaeche: [222, 150, 76, 98], ziel: [262, 260], blick: "hinten" },
-  damen: { name: "Zwei Damen", flaeche: [340, 204, 200, 50], ziel: [448, 268], blick: "hinten" },
-  pommesfrau: { name: "Pommesfrau", flaeche: [634, 162, 36, 44], ziel: [652, 258], blick: "hinten" },
-  pommestheke: { name: "Pommestheke", flaeche: [BUDE_X, 104, 140, 142], ziel: [680, 260], blick: "hinten" },
+  kassafrau: { name: "Kassafrau", flaeche: [232, 174, 42, 40], ziel: [206, 260], blick: "rechts" },
+  kassa: { name: "Kassa", flaeche: [222, 150, 76, 98], ziel: [206, 260], blick: "rechts" },
+  damen: { name: "Zwei Damen", flaeche: [1366, 204, 200, 50], ziel: [1466, 270], blick: "hinten" },
+  pommesfrau: { name: "Pommesfrau", flaeche: [634, 162, 36, 44], ziel: [704, 258], blick: "hinten" },
+  pommestheke: { name: "Pommestheke", flaeche: [BUDE_X, 104, 140, 142], ziel: [704, 260], blick: "hinten" },
   schwimmer: { name: "Becken", flaeche: [772, 188, 560, 56], ziel: [1040, 256], blick: "hinten" },
   liegewiese: { name: "Liegewiese", flaeche: [300, 172, 302, 76], ziel: [560, 262], blick: "hinten" },
 };
@@ -29,9 +31,9 @@ const DINGE = {
 const hinauf = (x, y) => [{ x: 1306, y: 246, ms: 200, blick: "hinten" }, { x: 1306, y, ms: (246 - y) * 13, blick: "hinten" }, { x: x + 10, y, ms: (1296 - x) * 10, blick: "links" }];
 const WEGE = {
   dreierHinauf: hinauf(BRETT.drei.x, BRETT.drei.y),
-  dreierSprung: [{ x: BRETT.drei.x - 44, y: WASSER + 30, ms: 900, blick: "links", bogen: 34, hocke: true, drehung: -0.5 }],
+  dreierSprung: [{ x: BRETT.drei.x - 44, y: WASSER + 30, ms: 950, blick: "links", bogen: 36, hocke: true, drehung: -0.45 }],
   fuenferHinauf: hinauf(BRETT.fuenf.x, BRETT.fuenf.y),
-  fuenferSprung: [{ x: BRETT.fuenf.x - 60, y: WASSER + 26, ms: 1250, blick: "links", bogen: 40, drehung: -2.9 }],
+  fuenferSprung: [{ x: BRETT.fuenf.x - 60, y: WASSER + 26, ms: 1450, blick: "links", bogen: 46, hocke: true, drehung: -6.7 }],
   rutscheHinauf: [{ x: RUTSCHTURM, y: 246, ms: 200, blick: "hinten" }, { x: RUTSCHTURM, y: 118, ms: 1500, blick: "hinten" }, { x: 822, y: 118, ms: 300, blick: "rechts" }],
   rutscheHinunter: RUTSCHE.map(([x, y], i) => ({ x: x + 8, y: y + 26, ms: i ? 190 : 260, blick: "rechts", drehung: -1.15 })),
 };
@@ -54,7 +56,7 @@ function himmel(p) {
 }
 
 function wiese(p) {
-  for (let i = 0; i < 90; i++) { // Bäume am Horizont
+  for (let i = 0; i < 102; i++) { // Bäume am Horizont
     const x = i * 16, r = 14 + Math.round(zufall(i) * 12);
     p.ellipse(i % 2 ? "#4d8a48" : "#5a9850", x, 160 - (r >> 1), r, r);
     p.ellipse("#74ae5c", x - 4, 154 - (r >> 1), r >> 1, r >> 2);
@@ -86,12 +88,10 @@ function kassa(p) {
   p.rect("#d6c4a2", 224, 164, 4, 82);
   p.rect("#2f7fb8", 224, 226, 72, 20);
   p.rect("#5aa8d8", 224, 226, 72, 2);
-  p.rect("#3a4a5c", 236, 182, 30, 30);
-  p.rect("#9cc8dc", 238, 184, 26, 26);
-  p.linie("#e4f4fa", 242, 206, 256, 187, 2);
-  p.rect("#c49a62", 232, 211, 38, 4);
-  p.rect("#ffffff", 274, 184, 18, 26);
-  p.wort("5", "#c0392b", 278, 188, 3);
+  p.rect("#3a4a5c", 230, 174, 44, 38);
+  p.rect("#6a5a58", 232, 176, 40, 36); // drinnen
+  p.rect("#ffffff", 278, 184, 16, 24);
+  p.wort("5", "#c0392b", 282, 189, 3);
   p.rect("#1f5f98", 216, 146, 88, 20);
   p.rect("#4a94cc", 216, 146, 88, 2);
   p.wort("FREIBAD", "#ffffff", 232, 151, 2);
@@ -145,6 +145,15 @@ function liegewiese(p) {
   ];
   schirm(p, 420, 188, "#e2553f", 20);
   schirm(p, 536, 190, "#3f8fd0", 20);
+  schirm(p, 1430, 200, "#f2b134", 22);
+  schirm(p, 1560, 192, "#e2553f", 20);
+  badegast(p, 1396, 200, "#58b0d8", "#3a9a68", "#6b4428", 1);
+  badegast(p, 1520, 192, "#f2b134", "#2f6fd6", "#2a1c18", 0);
+  badegast(p, 372, 236, "#d8506a", "#3f5fb0", "#e3bd62", 1);
+  badegast(p, 440, 240, "#3aa890", "#e2553f", "#6b4428", 0);
+  schirm(p, 488, 246, "#8a5ab8", 28);
+  p.rect("#2f7fb8", 498, 234, 18, 11); // Kühlbox
+  p.rect("#fff8ea", 497, 231, 20, 4);
   for (const g of gaeste) badegast(p, ...g);
   p.ellipse("#fff8ea", 506, 214, 4, 4); // Wasserball
   p.rect("#e2553f", 503, 211, 3, 7);
@@ -190,14 +199,15 @@ function pommestheke(p) {
 function becken(p) {
   p.rect("#d8cdb8", 752, 246, BREITE - 752, 54); // Fliesen
   p.vieleck("#d8cdb8", [[752, 246], [752, 300], [726, 300]]);
+  p.rect("#e8dfcc", 1362, 246, BREITE - 1362, 2);
   for (let x = 760; x < BREITE; x += 24) p.linie("#beb29c", x + 8, 246, x - 12, 299);
   for (const y of [258, 276]) p.rect("#beb29c", 742, y, BREITE - 742, 1);
   p.vieleck("#f4ecdc", [[790, 188], [1330, 188], [1350, 248], [764, 248]]);
   p.vieleck((y) => (y < 200 ? "#4ab8d8" : y < 216 ? "#3aa8d0" : y < 230 ? "#2f98c8" : "#2888bc"), [[798, 193], [1322, 193], [1338, 242], [776, 242]]);
   for (const x of [930, 1050, 1160]) for (let i = 0; i < 12; i++) p.rect(i % 2 ? "#fff8ea" : "#e2553f", x - i * 0.8, 194 + i * 4, 2, 3); // Leinen
-  p.rect("#c9ccd6", 1088, 236, 2, 14); // Beckenleiter
-  p.rect("#c9ccd6", 1104, 236, 2, 14);
-  p.rect("#c9ccd6", 1088, 241, 17, 1);
+  p.rect("#c9ccd6", 1232, 236, 2, 14); // Beckenleiter
+  p.rect("#c9ccd6", 1248, 236, 2, 14);
+  p.rect("#c9ccd6", 1232, 241, 17, 1);
 }
 
 function leiter(p, x, oben, unten) {
@@ -312,11 +322,31 @@ function platsch(p, s, zeit) {
   for (let i = 0; i < 26 * gross; i++) {
     const w = (zufall(i) - 0.5) * 90 * gross, h = 60 + zufall(i + 30) * 90 * gross;
     const py = y - h * t + 170 * t * t;
-    if (py < y + 3) p.rect(i % 3 ? "#c8f0fa" : "#ffffff", x + w * t, py, 3, 3);
+    const dick = gross > 1.4 ? 3 + (i % 3) * 2 : 3;
+    if (py < y + 3) p.rect(i % 3 ? "#c8f0fa" : "#ffffff", x + w * t, py, dick, dick);
+  }
+  if (gross > 1.4 && t < 0.7) { // Wassersäule der Arschbombe
+    const h = Math.round(Math.sin((t / 0.7) * Math.PI) * 48 * gross), b = Math.round(9 * gross);
+    for (let i = -b; i < b; i += 3) {
+      const hoehe = Math.round(h * (1 - Math.abs(i) / b) * (0.7 + zufall(i + 60) * 0.3));
+      p.rect(i % 2 ? "#e8fbff" : "#a8e4f4", x + i, y - hoehe, 3, hoehe);
+    }
   }
   const r = Math.round(10 + t * 34 * gross);
   p.rect("#e8fbff", x - r, y, r * 2, 2);
   p.rect("#8fdcf0", x - r + 5, y + 3, r * 2 - 10, 1);
+}
+
+// Die Kassafrau sitzt hinter einem Schiebefenster, das sie zum Grüßen aufmacht
+function kassafenster(ctx, p, s, zeit) {
+  zeichneMensch(ctx, p, "kassafrau", 252, 184, 212, { spricht: s.redet === "kassafrau" && Math.floor(zeit / 130) % 2 === 0, blinzelt: zeit % 3500 < 130 });
+  const t = Math.min(1, Math.max(0, zeit - s.kassaSeit) / 350), offen = s.kassaAuf ? t : 1 - t;
+  const b = Math.round(40 - offen * 34);
+  p.rect("rgba(156, 200, 220, 0.62)", 232, 176, b, 36);
+  p.rect("#e4eef4", 232 + b - 2, 176, 2, 36);
+  if (b > 20) p.linie("rgba(255, 255, 255, 0.7)", 236, 206, 236 + Math.min(18, b - 8), 182, 2);
+  p.rect("#c49a62", 226, 211, 50, 4);
+  p.rect("#e0ba80", 226, 211, 50, 1);
 }
 
 function zeichne(ctx, s, zeit) {
@@ -324,6 +354,7 @@ function zeichne(ctx, s, zeit) {
   ctx.drawImage(standbild(), 0, 0);
   wasser(p, zeit);
   platsch(p, s, zeit);
+  kassafenster(ctx, p, s, zeit);
   zeichneMensch(ctx, p, "pommesfrau", WIRTIN.x, WIRTIN.y, 207, { spricht: s.redet === "pommesfrau" && Math.floor(zeit / 130) % 2 === 0, blinzelt: zeit % 3300 < 130 });
   const mund = Math.floor(zeit / 130) % 2 === 0;
   sonnendame(p, LIEGEN[0], { haar: "#e3bd62", anzug: "#c0304a", hut: false, spricht: s.redet === "blonde" && mund, zeit });
@@ -333,14 +364,16 @@ function zeichne(ctx, s, zeit) {
 
 export const FREIBAD = {
   breite: BREITE, hoehe: HOEHE,
-  boden: { links: 18, rechts: 1340, oben: 254, unten: 294 },
+  boden: { links: 18, rechts: 1580, oben: 254, unten: 294 },
   tempo: 105,
   dinge: DINGE,
   zeichne,
   wege: WEGE,
+  vorbei: [{ x: 192, tu: KASSAGRUSS }, { x: 1236, tu: DAMENSPRUCH }],
   sprecher: {
+    kassafrau: { x: 252, y: 176 },
     pommesfrau: { x: WIRTIN.x, y: WIRTIN.y - 8 },
     blonde: { x: LIEGEN[0].x + 10, y: LIEGEN[0].y - 54 }, bruenette: { x: LIEGEN[1].x + 10, y: LIEGEN[1].y - 60 },
   },
-  beschreibung: "Freibad an einem Sommertag: Parkplatz mit Tesla, Liegewiese mit Badegästen, zwei Damen auf Liegen, Pommestheke, Becken mit gelber Rutsche und Sprungturm mit 3-Meter- und 5-Meter-Brett",
+  beschreibung: "Freibad an einem Sommertag: Parkplatz mit Tesla, Liegewiese mit Badegästen, Pommestheke, Becken mit gelber Rutsche, Sprungturm mit 3-Meter- und 5-Meter-Brett und daneben zwei Damen auf Liegen",
 };
