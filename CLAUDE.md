@@ -19,6 +19,7 @@ Persönliche Website von Niko (Wien, Österreich). Kommunikation mit Niko **auf 
 | `aktivitys_test.html` | AkTivitys-Prototyp: Kartenstapel mit Wischen (`js/aktivitys-proto.js`, Daten `js/aktivitys-data.js`, CSS `aktivitys-proto.css`) |
 | `fahrzeugdaten.html` | **Versteckt** (nirgends verlinkt, noindex): BMW-Fahrzeugdaten, kaskadierte Auswahl + Admin-Verwaltung (`js/fahrzeugdaten.js`) |
 | `s-power.html` | **Versteckt** (nirgends verlinkt, noindex): Demo-Werkstattseite S-Power (schwarz/orange), Logo `images/s-power-logo.png`, Menü blendet Bereiche ein: Leistungen, Tuning-Konfigurator (BMW-Daten aus Supabase, Stage-Werte/Preise Beispielwerte), Termin-Kalender (WhatsApp/Mail), Über uns, Auftrag live verfolgen (Demo SP-24117). Code `js/s-power.js`, CSS `s-power.css` |
+| `minigame.html` | **Versteckt** (nirgends verlinkt, noindex): Klick-Abenteuer im Stil alter Adventures, Hauptfigur ist Nikos Bruder als Pixel-Figur (keine Fotos ins Repo, es ist öffentlich). Alles per Code gezeichnet, CSS `minigame.css`, Code in `js/minigame/`: `geschichte.js` (Texte + Rätsel), `raum.js` (Raum + anklickbare Dinge), `figur.js` (Figur), `musik.js` (Stereoanlage), `spiel.js` (Ablauf) |
 | `login.html` | Login mit Username (intern `username@mitglieder.voehr.com`), unterstützt `?next=<seite>.html` |
 | `mitglieder.html` | Mitgliederbereich: Beiträge, Profil; Admin: Mitglieder anlegen/entfernen |
 | `offenlegung.html`, `datenschutz.html` | Rechtliches (Österreich) |
