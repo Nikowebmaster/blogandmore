@@ -353,7 +353,20 @@ function poseArm(p, x, oben, seite, bild) {
 // Hosentasche, handy0/1: Handy vor der Brust, der Daumen tippt
 function zeitvertreibArm(p, x, oben, was) {
   const sx = x + 10, sy = oben + 5;
-  if (was.startsWith("kratzen")) {
+  if (was.startsWith("essen")) { // Kebab zum Mund führen und abbeißen
+    const d = was === "essen1" ? 3 : 0;
+    p.linie(kleid.arm, sx, sy, x + 15, oben + 8, 5);
+    p.linie(kleid.armDunkel, x + 15, oben + 8, x + 6, oben + d, 4);
+    kurzarm(p, sx, sy, x + 15, oben + 8);
+    uhr(p, x + 8, oben + 1 + d);
+    p.rect("#e2b878", x - 3, oben - 9 + d, 9, 5); // Fladenbrot mit Füllung
+    p.rect("#a85f32", x - 2, oben - 10 + d, 7, 2);
+    p.rect("#5faa48", x - 1, oben - 10 + d, 2, 1);
+    p.rect("#d8414a", x + 3, oben - 10 + d, 2, 1);
+    p.rect("#f4f4f8", x - 2, oben - 4 + d, 7, 6);
+    p.rect("#c3c9d6", x - 2, oben - 1 + d, 7, 1);
+    p.rect(HAUT, x + 3, oben - 3 + d, 5, 4);
+  } else if (was.startsWith("kratzen")) {
     const d = was === "kratzen1" ? 2 : 0;
     p.linie(kleid.arm, sx, sy, x + 17, oben - 2, 5);
     p.linie(kleid.armDunkel, x + 17, oben - 2, x + 13, oben - 16, 4);

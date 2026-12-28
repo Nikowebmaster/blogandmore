@@ -158,6 +158,12 @@ export function spieleScanner() {
   if (ton) scannerKlang(anlage, ton.currentTime + 0.03);
 }
 
+/** Steinchen klackern ans Fenster. */
+export function spieleKlack() {
+  if (!ton) return;
+  for (const [n, hoehe] of [2100, 1700, 2400].entries()) trommel(anlage, ton.currentTime + 0.01 + n * 0.07, hoehe, hoehe * 0.6, 0.05, 0.3);
+}
+
 /** Muss aus einem Klick heraus aufgerufen werden, sonst bleibt der Browser stumm. */
 export function wecke() {
   const Ton = window.AudioContext ?? window.webkitAudioContext;

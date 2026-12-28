@@ -1,10 +1,13 @@
 // Zweiter Raum: die Straße vor Haus Nummer 5 und das Nachbarhaus von Marco.
-import { AUTO, autoBild } from "./autos.js";
+import { AUTO, autoBild, zeichneTesla } from "./autos.js";
+import { zeichneMensch } from "./leute.js";
 import { leinwand, stift } from "./pixel.js";
 
 const BREITE = 1240, HOEHE = 240;
 const HORIZONT = 120, GRUND = 184; // hier stehen Häuser und Autos
 const TESLA_X = 172, AUDI_X = 1010;
+const MARCO = { x: 998, y: 54 }; // Kopf, wenn er am Balkon steht
+export const WURF = 650; // so lange fliegen die Steinchen, in Millisekunden
 
 const DINGE = {
   haustuer: { name: "Haustür", flaeche: [82, 98, 46, 86], ziel: [105, 196], blick: "hinten" },
@@ -18,6 +21,9 @@ const DINGE = {
   flughafenFern: { name: "Flughafen", flaeche: [640, 92, 130, 30], ziel: [660, 198], blick: "hinten" },
   grossesVentil: { name: "Großes Ventil", flaeche: [812, 126, 42, 60], ziel: [798, 198], blick: "hinten" },
   ventile: { name: "Ventile und Drehräder", flaeche: [716, 144, 144, 42], ziel: [740, 198], blick: "hinten" },
+  steinchen: { name: "Steinchen", flaeche: [944, 180, 46, 13], ziel: [966, 198], blick: "hinten", sichtbar: (s) => !s.steinchenGenommen },
+  marco: { name: "Marco", flaeche: [980, 48, 38, 46], ziel: [972, 206], blick: "hinten", sichtbar: (s) => s.marcoDa },
+  marcoFenster: { name: "Marcos Fenster", flaeche: [962, 52, 72, 46], ziel: [972, 206], blick: "hinten" },
   klingel: { name: "Klingel", flaeche: [938, 106, 52, 30], ziel: [926, 196], blick: "hinten" },
   marcoTuer: { name: "Marcos Haustür", flaeche: [888, 98, 46, 86], ziel: [910, 196], blick: "hinten" },
   audi: { name: "Audi RS4 Avant", flaeche: [AUDI_X + 2, 126, 188, 62], ziel: [1030, 202], blick: "hinten" },
@@ -286,6 +292,19 @@ function haus5(p, s) {
   p.rect("#ffe9a0", 101, 93, 8, 3);
 }
 
+function gelaender(p) {
+  p.rect("#2b2e35", 966, 78, 64, 2);
+  for (let x = 966; x < 1031; x += 6) p.rect("#2b2e35", x, 80, 1, 15);
+}
+
+function steinchen(p) {
+  for (const [x, y, b] of [[948, 187, 3], [953, 185, 2], [957, 188, 4], [963, 186, 3], [968, 188, 2], [972, 185, 4], [978, 187, 3], [983, 188, 2]]) {
+    p.rect("#6f6a72", x, y + 1, b, 2);
+    p.rect("#d8d2cc", x, y, b, 1);
+    p.rect("#a8a2a4", x, y + 1, b - 1, 1);
+  }
+}
+
 function marcosHaus(p) {
   p.rect("#dcdfe4", 872, 48, 238, 136);
   p.rect("#c3c7cf", 872, 48, 4, 136);
@@ -299,8 +318,7 @@ function marcosHaus(p) {
   fensterAussen(p, 892, 56, 36, 32);
   fensterAussen(p, 976, 56, 44, 34, "#ffd98a");
   fensterAussen(p, 1052, 56, 36, 34);
-  p.rect("#2b2e35", 966, 78, 64, 2); // Balkongeländer
-  for (let x = 966; x < 1031; x += 6) p.rect("#2b2e35", x, 80, 1, 15);
+  gelaender(p);
   p.rect("#7d828c", 962, 94, 72, 4);
   // Garage hinter dem Audi
   p.rect("#8d929c", 1022, 108, 80, 76);
@@ -453,13 +471,20 @@ function zeichne(ctx, s, zeit) {
   }
   badebetrieb(p, zeit);
   grossesVentil(p, s, zeit);
+  if (!s.steinchenGenommen) steinchen(p);
+  if (s.marcoDa) {
+    zeichneMensch(ctx, p, "marco", MARCO.x, MARCO.y, 94, {
+      spricht: s.redet === "marco" && Math.floor(zeit / 130) % 2 === 0, blinzelt: zeit % 2900 < 500, winkt: s.marcoWinkt ? zeit : null,
+    });
+    gelaender(p);
+  }
   ctx.drawImage(autoBild("audi"), AUDI_X, GRUND + 5 - AUTO.hoehe);
-  // Der Tesla blinkt beim Aufsperren und fährt am Ende nach links davon
-  const faehrt = s.teslaFaehrtSeit !== null ? (zeit - s.teslaFaehrtSeit) / 1000 : 0;
-  const weg = Math.max(0, faehrt) ** 2 * 75;
-  const blinkt = s.teslaBlinkt && Math.floor(zeit / 220) % 2 === 0;
-  if (weg < 420) {
-    ctx.drawImage(autoBild("tesla", { stufe: Math.floor(weg / 3) % 4, licht: blinkt || faehrt > 0, nachLinks: true }), Math.round(TESLA_X - weg), GRUND + 5 - AUTO.hoehe);
+  zeichneTesla(ctx, s, zeit, TESLA_X, GRUND + 5 - AUTO.hoehe);
+  if (s.steinFliegtSeit !== null) { // Steinchen fliegen im Bogen ans Fenster
+    const t = Math.min(1, Math.max(0, zeit - s.steinFliegtSeit) / WURF);
+    for (const [dx, dy] of [[0, 0], [5, 4], [-3, 6]]) {
+      p.rect("#d8d0c8", 984 + t * 14 + dx, 140 - t * 66 - Math.sin(t * Math.PI) * 14 + dy, 2, 2);
+    }
   }
 }
 
@@ -469,5 +494,6 @@ export const STRASSE = {
   tempo: 95,
   dinge: DINGE,
   zeichne,
+  sprecher: { marco: { x: MARCO.x, y: MARCO.y - 4 } },
   beschreibung: "Straße am Abend: Haus Nummer 5 mit schwarzem Tesla, Felder, Brauerei und Flughafen im Hintergrund, davor ein gut besuchtes Freibad, daneben Marcos Haus mit grauem Audi",
 };

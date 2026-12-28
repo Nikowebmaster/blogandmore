@@ -18,6 +18,17 @@ export const GEGENSTAENDE = {
   messer: { name: "Buttermesser", schau: "Ein Buttermesser. Stumpf, aber motiviert." },
   geld: { name: "Geld", schau: "Ein Bündel Fünfziger. Riecht nach altem Papier und guten Ideen." },
   handy: { name: "Handy", schau: "Mein Schlüssel zur Welt. Akku: ausreichend." },
+  steinchen: { name: "Steinchen", schau: "Eine Handvoll Steinchen. Klein genug, dass nichts kaputtgeht." },
+  kebab: {
+    name: "Kebab", schau: "Mit allem und mit viel scharf. Es dampft noch.",
+    benutze: async (g) => {
+      await g.essen();
+      g.verbrauche("kebab");
+      g.s.satt = true;
+      await g.pose("Mahlzeit! Das war der beste Kebab der Stadt.");
+      await g.sag("So, satt bin ich. Jetzt kann ich zu Margit. Ihr Mixer ist kaputt.");
+    },
+  },
   rucksack: { name: "Rucksack", schau: "Jause, Pflaster, Ladekabel. Ich bin bereit für alles." },
 };
 
@@ -51,7 +62,8 @@ export function standardSpruch(verb) {
  * Für jedes Ding: Verb → Text, Liste von Texten oder Funktion.
  * Funktionen bekommen das Spiel "g" mit: g.s (Zustand), g.sag(), g.greif(),
  * g.gib(), g.musik(), g.fernsehen(), g.tippen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) g.wechsle() (Raum),
- * g.blinken(), g.losfahren() (Tesla) und g.ende().
+ * g.blinken(), g.waehleFahrziel(), g.fahre(), g.losfahren() (Tesla), g.werfen(), g.essen(),
+ * g.verbrauche() (Gegenstand weg), g.ort() und g.ende(). g.sag(text, "marco") lässt eine Nebenfigur reden.
  */
 const lade = async (g, auf) => {
   if (g.s.ladeOffen === auf) return g.sag(auf ? "Die ist schon offen." : "Die ist schon zu.");
@@ -164,23 +176,115 @@ const teslaAuf = async (g) => {
 
 const einsteigen = async (g) => {
   if (!g.s.teslaOffen) return g.sag("Zugesperrt. Der Schlüssel dafür ist mein Handy.");
-  await g.sag("Mir knurrt der Magen. Und bei Margit wartet ein Mixer.");
-  return g.losfahren();
+  const ziel = await g.waehleFahrziel();
+  const hier = g.ort();
+  if (ziel === "heim") return hier === "strasse" ? g.sag("Da bin ich schon. Die kürzeste Fahrt aller Zeiten.") : g.fahre("strasse", 276, 202);
+  if (ziel === "kebab") {
+    if (hier === "kebab") return g.sag("Da steh ich schon. Man riecht es.");
+    await g.fahre("kebab", 150, 202);
+    return g.sag(g.s.satt ? "Schon wieder da. Der Magen denkt mit." : "Mmmh, wie das duftet. Mein Magen knurrt schon im Takt.");
+  }
+  if (ziel === "freibad") {
+    if (g.s.kleidung !== "bade") return g.sag("Ins Freibad ohne Badehose? Die hängt daheim im Kasten.");
+    return g.sag(g.s.satt ? "Mit vollem Bauch soll man nicht schwimmen. Eine Stunde warten, hat es immer geheißen." : "Zuerst essen, dann schwimmen. Oder war das umgekehrt?");
+  }
+  if (ziel === "margit") {
+    if (!g.s.satt) return g.sag("Zu Margit? Mit leerem Magen repariere ich keinen Mixer. Zuerst essen.");
+    await g.losfahren();
+    return g.ende();
+  }
+};
+
+/* ---------- Kebabstand ---------- */
+
+const bargeldSuchen = (g) => g.sag(g.hat("geld")
+  ? "Zum Glück hab ich Bares eingesteckt."
+  : "Bargeld ... Moment. Daheim hab ich doch was versteckt! Irgendwo beim Computer.");
+
+const bestellen = async (g) => {
+  const er = (text) => g.sag(text, "kebabmann");
+  if (g.s.kebabGekauft) {
+    await er(g.s.satt ? "Na, hat's geschmeckt?" : "Iss, solange es warm ist!");
+    return g.sag(g.s.satt ? "Hervorragend. Ich komm wieder." : "Hast recht.");
+  }
+  if (g.s.bestellt) {
+    await er("Dein Kebab ist fertig. Fehlt nur noch das Geld.");
+    return bargeldSuchen(g);
+  }
+  await er("Servus! Was darf's sein?");
+  await g.sag("Ein Kebab mit allem, bitte.");
+  await er("Mit scharf?");
+  await g.sag("Mit viel scharf.");
+  await er("Macht sechs fünfzig.");
+  g.s.bestellt = true;
+  await g.sag("Geht das mit Karte? Oder mit dem Handy?");
+  await er("Karte? Handy? Nein, nein. Nur bar. Wegen der Steuern, du verstehst.");
+  return bargeldSuchen(g);
+};
+
+const zahlen = async (g) => {
+  if (g.s.kebabGekauft) return g.sag("Bezahlt ist schon. Zweimal zahl ich nicht.");
+  if (!g.s.bestellt) await bestellen(g);
+  await g.greif();
+  await g.sag("Bitte sehr, ein Fünfziger. In bar.");
+  await g.sag("So ist's brav. Hier dein Restgeld und dein Kebab. Mahlzeit!", "kebabmann");
+  g.s.kebabGekauft = true;
+  g.gib("kebab");
+  await g.pose("Endlich! Gleich hineinbeißen!");
+};
+
+/* ---------- Marco ---------- */
+
+const steineNehmen = async (g) => {
+  if (!g.s.gelaeutet) return g.sag("Steinchen. Was soll ich damit? Noch hab ich keine Idee.");
+  await g.greif();
+  g.s.steinchenGenommen = true;
+  g.gib("steinchen");
+  await g.sag("Eine Handvoll reicht. Jetzt brauch ich nur noch ein Fenster.");
+};
+
+const marcoWecken = async (g) => {
+  const er = (text) => g.sag(text, "marco");
+  await g.werfen();
+  g.verbrauche("steinchen");
+  await g.sag("Klack, klack! Marco! Aufwachen!");
+  g.s.marcoDa = true;
+  await er("Wer schmeißt da mit Steinen? ... Ah, du bist es!");
+  g.s.marcoWinkt = true;
+  await er("Servus, Chris!");
+  g.s.marcoWinkt = false;
+  await g.sag("Servus, Marco! Hast du jetzt noch geschlafen?");
+  await er("In der Arbeit hab ich so viele Ventile drehen müssen. Da hab ich heute länger geschlafen.");
+  if (g.s.ventilWarOffen) {
+    await er("Sag einmal, warum ist denn mein Garten so nass?");
+    await g.sag("Äh ... Tau. Ganz viel Tau.");
+  }
+  await er("Bald fahr ich mit dem RS4 zur Tankstelle.");
+  await g.sag("Schon wieder? Der trinkt ja mehr als wir zwei zusammen.");
+  g.s.marcoWinkt = true;
+  await er("Baba, bis später!");
+  g.s.marcoWinkt = false;
+  g.s.marcoDa = false;
+  g.s.marcoGeweckt = true;
 };
 
 const ventilDrehen = async (g) => {
   await g.greif();
   g.s.ventilOffen = !g.s.ventilOffen;
   if (g.s.ventilOffen) {
+    g.s.ventilWarOffen = true;
     await g.sag("Links herum, rechts herum ...");
     await g.sag("Ups. Marco, dein Rasen ist jetzt gegossen!");
   } else await g.sag("Zu. Ich war gar nicht da.");
 };
 
 const laeuten = async (g) => {
+  if (g.s.marcoGeweckt) return g.sag("Den lass ich jetzt in Ruhe. Er muss ja noch tanken fahren.");
   await g.greif();
   await g.sag("Ding dong!");
-  await g.sag("Marco? ... Keiner da. Der dreht sicher irgendwo an einem Ventil.");
+  await g.sag("Marco? ... Keiner macht auf. Aber oben brennt Licht.");
+  g.s.gelaeutet = true;
+  if (!g.s.steinchenGenommen) await g.sag("Hm, da liegen Steinchen am Boden. Ob die helfen könnten?");
 };
 
 const autsch = async (g) => {
@@ -254,6 +358,12 @@ export const REAKTIONEN = {
     nimm: "Das ist einbetoniert.",
   },
   klingel: { schau: "MARCO steht drauf. In Messing, wie es sich gehört.", benutze: laeuten, druecke: laeuten, nimm: "Das Schild bleibt bei Marco." },
+  steinchen: { schau: (g) => g.sag(g.s.gelaeutet ? "Steinchen. Genau die richtige Größe für eine Fensterscheibe." : "Lauter kleine Steinchen. Marco sollte einmal kehren."), nimm: steineNehmen, benutze: steineNehmen, ziehe: steineNehmen },
+  marcoFenster: {
+    schau: (g) => g.sag(g.s.marcoGeweckt ? "Marco macht sich fertig. Der RS4 hat Durst." : "Marcos Fenster, mit Balkon. Es brennt Licht. Er muss daheim sein."),
+    benutze: "Zu hoch. Da komm ich so nicht hin.", oeffne: "Zu hoch. Da komm ich so nicht hin.", druecke: "Zu hoch. Da komm ich so nicht hin.",
+    rede: "MARCO! ... Der schläft wie ein Stein.",
+  },
   marcoTuer: {
     schau: "Marcos Haustür. Daneben ist die Klingel.",
     oeffne: "Zugesperrt. Ich könnte läuten.", benutze: "Zugesperrt. Ich könnte läuten.", druecke: "Zugesperrt. Ich könnte läuten.",
@@ -266,6 +376,20 @@ export const REAKTIONEN = {
     nimm: "Schön wär's.", druecke: "Wenn da die Alarmanlage losgeht, hört man das bis zur Brauerei.",
     rede: "Brumm? ... Er schläft.",
   },
+  kebabmann: { rede: bestellen, benutze: bestellen, schau: "Der Meister persönlich. Das Messer sitzt, der Schmäh auch.", nimm: "Der bleibt, wo er ist. Sonst gibt's kein Kebab." },
+  spiess: { schau: "Er dreht sich, und ich schau zu. Besser als Fernsehen.", nimm: "Den ganzen? Führ mich nicht in Versuchung.", benutze: "Das überlass ich dem Profi." },
+  kuehlschrank: { schau: "Kalte Getränke in allen Farben. Die gelben sind am schnellsten weg.", nimm: "Zuerst der Kebab, dann das Getränk.", oeffne: "Der geht nur von innen auf." },
+  schildBar: { schau: "NUR BAR steht da. Deutlicher geht's nicht." },
+  leuchtschild: { schau: ["IN KEBAB WE TRUST. Dem ist nichts hinzuzufügen.", "Nur der Wackelkontakt gehört einmal repariert."], druecke: "Einmal draufhauen? Hilft beim Fernseher auch." },
+  kebabstand: { schau: "Klein, aber oho. Die besten Stände sind immer an einer Ecke.", rede: "Hallo? Ah, der Meister steht im linken Fenster." },
+  x6: {
+    schau: ["Ein BMW X6, erste Generation. Schwarz, versteht sich.", "So tief, dass kein Bierdeckel mehr drunterpasst. Und Felgen wie vom Traktor.", "In den hinteren Fenstern kleben Turkish-Airlines-Sticker. Der fliegt wohl gern."],
+    oeffne: "Nicht mein Auto. Und nicht mein Stil.", benutze: "Nicht mein Auto. Und nicht mein Stil.",
+    druecke: "Noch tiefer geht der nicht.", rede: "Na, wie ist die Luft da unten?",
+  },
+  parkschild: { schau: "Parkplatz. Um die Zeit sogar gratis." },
+  seitengasse: { schau: "Eine Seitengasse. Führt zu anderen Kebabständen, aber wozu?", gehe: "Da war ich schon. Da gibt's kein Kebab." },
+  wohnhaeuser: { schau: "Altbau. Hohe Räume, und immer riecht es nach Kebab. Beneidenswert." },
   poster: {
     schau: ["Knight Rider! Der Held meiner Kindheit.", "Und das Auto war immer gescheiter als alle anderen."],
     nimm: "Finger weg! Das hängt da seit den Achtzigern.",
@@ -427,7 +551,17 @@ export const KOMBINATIONEN = {
     schublade: "Die Schublade hat gar kein Schloss.",
   },
 };
+KOMBINATIONEN.steinchen = {
+  marcoFenster: marcoWecken,
+  marcoHaus: "Nicht an die Wand. Aufs Fenster muss ich zielen.",
+  marcoTuer: "An die Tür klopfen kann ich auch ohne Steine.",
+  audi: "Auf den RS4? Dann ist es aus mit der Freundschaft.",
+  tesla: "Sicher nicht auf meinen Lack!",
+  x6: "Lieber nicht. Den Besitzer will ich nicht kennenlernen.",
+  zimmerfenster: "Da ist ja keiner daheim. Ich steh ja hier.",
+};
 KOMBINATIONEN.geld = {
+  kebabmann: zahlen,
   tesla: "Der ist schon bezahlt.",
   audi: "Der kostet ein bisserl mehr.",
   tuer: "Bestechen lässt sie sich nicht.",
@@ -446,6 +580,11 @@ KOMBINATIONEN.messer = {
   bett: "Brösel hätten wir ja. Fehlt nur noch die Butter.",
 };
 KOMBINATIONEN.handy = {
+  kebabmann: async (g) => {
+    await g.sag("Mit dem Handy zahlen geht nicht. Nur bar. Wegen der Steuern.", "kebabmann");
+    await bargeldSuchen(g);
+  },
+  x6: "Falsches Auto. Meins ist das ohne Flugzeug-Sticker.",
   tesla: teslaAuf,
   audi: "Falsches Auto. Der will noch einen echten Schlüssel.",
   haustuer: "Die geht ganz altmodisch mit der Klinke auf.",

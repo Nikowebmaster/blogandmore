@@ -1,16 +1,18 @@
 // Spielablauf: Klicks, Gehen, Sprechen, Inventar und Kamera.
 import { figurBild, liegendBild, FUSS_X, FUSS_Y, GEHBILDER } from "./figur.js";
 import { HUEGEL, ZIMMER } from "./raum.js";
-import { STRASSE } from "./strasse.js";
-import { SCANNER_DAUER, schalteMusik, spieleScanner, wecke } from "./musik.js";
+import { STRASSE, WURF } from "./strasse.js";
+import { KEBAB } from "./kebab.js";
+import { ANKUNFT } from "./autos.js";
+import { SCANNER_DAUER, schalteMusik, spieleKlack, spieleScanner, wecke } from "./musik.js";
 import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("mg-bild"), buehne = $("mg-buehne"), sprache = $("mg-sprache");
-const satz = $("mg-satz"), verbFeld = $("mg-verben"), inventarFeld = $("mg-inventar"), endeKarte = $("mg-ende");
+const satz = $("mg-satz"), verbFeld = $("mg-verben"), inventarFeld = $("mg-inventar"), endeKarte = $("mg-ende"), fahrtKarte = $("mg-fahrt");
 const ctx = canvas.getContext("2d");
 
-const RAEUME = { zimmer: ZIMMER, strasse: STRASSE };
+const RAEUME = { zimmer: ZIMMER, strasse: STRASSE, kebab: KEBAB };
 const klemme = (wert, min, max) => Math.min(max, Math.max(min, wert));
 
 const neuerZustand = () => ({
@@ -19,7 +21,11 @@ const neuerZustand = () => ({
   kleidung: "alltag", handyGenommen: false, fernseherAn: false, broesel: false,
   teppichOffen: false, messerGenommen: false, gestolpert: false,
   lichtAus: false, pultladeOffen: false, buchAmTisch: false, buchOffen: false, geldGenommen: false,
-  warDraussen: false, ventilOffen: false, teslaOffen: false, teslaBlinkt: false, teslaFaehrtSeit: null,
+  warDraussen: false, ventilOffen: false, teslaOffen: false, teslaBlinkt: false, teslaFaehrtSeit: null, teslaKommtSeit: null,
+  ventilWarOffen: false, gelaeutet: false, steinchenGenommen: false, steinFliegtSeit: null,
+  marcoDa: false, marcoWinkt: false, marcoGeweckt: false,
+  bestellt: false, kebabGekauft: false, satt: false,
+  redet: null, // Nebenfigur, die gerade spricht
 });
 
 let s, held, inventar, verb, erstes, unterMaus, kameraX, sichtBreite = 320;
@@ -75,20 +81,24 @@ function waehleVerb(id) {
 
 const warte = (ms) => new Promise((weiter) => setTimeout(weiter, ms));
 
-function sag(text) {
+// wer: Nebenfigur aus raum.sprecher; ohne Angabe redet er selbst
+function sag(text, wer = null) {
   return new Promise((weiter) => {
     const ende = () => {
       clearTimeout(uhr);
       gespraech = null;
       sprache.hidden = true;
       held.spricht = false;
+      s.redet = null;
       weiter();
     };
     const uhr = setTimeout(ende, 1300 + text.length * 60);
     gespraech = { ende };
     sprache.textContent = text;
     sprache.hidden = false;
-    held.spricht = true;
+    sprache.classList.toggle("mg-andere", wer !== null);
+    s.redet = wer;
+    held.spricht = wer === null;
   });
 }
 
@@ -147,12 +157,52 @@ async function blinken() {
   s.teslaBlinkt = false;
 }
 
+// Fragt im Tesla nach dem Ziel; null = doch nicht wegfahren
+function waehleFahrziel() {
+  fahrtKarte.hidden = false;
+  fahrtKarte.querySelector("button").focus({ preventScroll: true });
+  return new Promise((weiter) => {
+    fahrtKarte.onclick = (e) => {
+      const knopf = e.target.closest("button");
+      if (!knopf) return;
+      fahrtKarte.hidden = true;
+      weiter(knopf.dataset.ziel || null);
+    };
+  });
+}
+
 async function losfahren() {
   held.versteckt = true;
   await warte(500);
   s.teslaFaehrtSeit = performance.now();
-  await warte(2600);
-  return ende();
+  await warte(2100);
+}
+
+async function fahre(name, x, y) {
+  await losfahren();
+  await blendeZu(1);
+  Object.assign(held, { x, y, blick: "vorne", strecke: 0 });
+  s.teslaFaehrtSeit = null;
+  s.teslaKommtSeit = performance.now();
+  betritt(name);
+  await blendeZu(0);
+  await warte(ANKUNFT);
+  s.teslaKommtSeit = null;
+  held.versteckt = false;
+}
+
+async function werfen() {
+  await greif();
+  s.steinFliegtSeit = performance.now();
+  await warte(WURF);
+  s.steinFliegtSeit = null;
+  spieleKlack();
+}
+
+async function essen() {
+  held.isstSeit = performance.now();
+  await kurzePause(3200);
+  held.isstSeit = null;
 }
 
 // Ein paar Sekunden aufs Handy schauen, per Klick überspringbar
@@ -196,6 +246,11 @@ function gib(id) {
   zeigeInventar();
 }
 
+function verbrauche(id) {
+  inventar = inventar.filter((i) => i !== id);
+  zeigeInventar();
+}
+
 async function ende() {
   endeKarte.hidden = false;
   $("mg-weiter").focus({ preventScroll: true });
@@ -209,7 +264,7 @@ function weiterspielen() {
   held.blick = "vorne";
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, losfahren, hat: (id) => inventar.includes(id) };
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, wechsle, blinken, waehleFahrziel, losfahren, fahre, werfen, essen, verbrauche, ort: () => Object.keys(RAEUME).find((n) => RAEUME[n] === raum), hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -257,6 +312,10 @@ async function inventarKlick(id) {
     waehleVerb("gehe");
     return eigenerSpruch(GEGENSTAENDE[id].schau);
   }
+  if (GEGENSTAENDE[id].benutze) { // wirkt sofort, ohne Ziel
+    waehleVerb("gehe");
+    return erlebe(GEGENSTAENDE[id].benutze);
+  }
   if (id === "rucksack") return eigenerSpruch("Den hab ich schon auf dem Rücken.");
   // Jedes andere Verb: Gegenstand in die Hand nehmen, danach das Ziel antippen
   const abwaehlen = erstes === id;
@@ -266,12 +325,14 @@ async function inventarKlick(id) {
   zeigeSatz();
 }
 
-async function eigenerSpruch(text, mitPose = false) {
+const eigenerSpruch = (text, mitPose = false) => erlebe(() => (mitPose ? pose(text) : sag(text)));
+
+async function erlebe(was) {
   const meineRunde = runde;
   ziel?.fertig(false);
   beschaeftigt = true;
   held.blick = "vorne";
-  await (mitPose ? pose(text) : sag(text));
+  await was(spiel);
   if (meineRunde === runde) beschaeftigt = false;
 }
 
@@ -387,7 +448,9 @@ function kameraZiel() {
 function stelleSpracheAuf() {
   if (sprache.hidden) return;
   const breite = buehne.clientWidth, faktor = breite / sichtBreite, halb = sprache.offsetWidth / 2;
-  const kopfX = held.liegt ? LIEGT.x + 66 : held.x, kopfY = held.liegt ? LIEGT.y + 14 : held.y - 80;
+  const anderer = raum.sprecher?.[s.redet];
+  const kopfX = anderer ? anderer.x : held.liegt ? LIEGT.x + 66 : held.x;
+  const kopfY = anderer ? anderer.y : held.liegt ? LIEGT.y + 14 : held.y - 80;
   const x = klemme((kopfX - kameraX) * faktor, halb + 6, breite - halb - 6);
   const y = Math.max(4, kopfY * faktor - sprache.offsetHeight);
   sprache.style.transform = `translate(${Math.round(x - halb)}px, ${Math.round(y)}px)`;
@@ -451,7 +514,7 @@ function zeichneBild(zeit) {
   vorher = zeit;
   // Solange etwas passiert, beginnt die Wartezeit immer wieder von vorne
   if (beschaeftigt || ziel || gespraech) letzteAktion = zeit;
-  const vertreib = held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
+  const vertreib = held.isstSeit !== null ? (Math.floor((zeit - held.isstSeit) / 380) % 2 ? "essen1" : "essen0") : held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
   if (vertreib) held.blick = "vorne";
   bewege(dt);
   kameraX += (kameraZiel() - kameraX) * Math.min(1, dt * 5);
@@ -512,13 +575,14 @@ function passeGroesseAn() {
 async function neustart() {
   const meineRunde = ++runde;
   s = neuerZustand();
-  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, versteckt: false };
+  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null, isstSeit: null, versteckt: false };
   blende = 0;
   betritt("zimmer");
   musik(false);
   letzteAktion = performance.now();
   inventar = [];
   endeKarte.hidden = true;
+  fahrtKarte.hidden = true;
   waehleVerb("gehe");
   passeGroesseAn();
   beschaeftigt = true;

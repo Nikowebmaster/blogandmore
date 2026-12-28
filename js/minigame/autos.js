@@ -155,7 +155,56 @@ function audi(p, { winkel }) {
   p.rect("#3a3c44", LINKS + 55, BODEN - 8, 78, 3);
 }
 
-const MODELLE = { tesla, audi };
+// BMW X6 der ersten Generation: hoch gebaut, Coupé-Dach, tiefergelegt auf viel zu großen Felgen
+function x6(p, { winkel }) {
+  p.rect("rgba(20, 10, 24, 0.45)", LINKS + 2, BODEN, 174, 3);
+  p.vieleck((y) => (BODEN - y < 9 ? "#07070b" : "#131319"), glatt([
+    [5, -5], [1, -12], [0, -26], [2, -36], [3, -43], [12, -45.5], [26, -50.5], [44, -55.5], [62, -58.5], [78, -59], [92, -57.5],
+    [106, -52.5], [120, -45.5], [136, -42.5], [154, -41], [167, -38.5], [174, -34], [177, -26], [177, -8], [172, -5],
+  ]));
+  // Lackspiegelungen
+  p.vieleck("#2c303c", glatt([[6, -42], [50, -41], [118, -41], [150, -38], [150, -35], [110, -36], [50, -36], [6, -37]]));
+  p.linie("#5a6074", LINKS + 6, BODEN - 41, LINKS + 118, BODEN - 40);
+  p.linie("#5a6074", LINKS + 120, BODEN - 43, LINKS + 160, BODEN - 37);
+  p.linie("#5a6074", LINKS + 40, BODEN - 54, LINKS + 78, BODEN - 58);
+  p.linie("#3a3f4e", LINKS + 58, BODEN - 17, LINKS + 126, BODEN - 15, 2);
+  p.vieleck("#07070b", glatt([[19, -44], [32, -50.5], [47, -54.5], [64, -57], [80, -57], [93, -55.5], [106, -50.5], [119, -42.5], [90, -41.5], [50, -42]]));
+  const glas = (y) => (BODEN - y > 50 ? "#3c3f66" : "#2a2844");
+  p.vieleck("#6a6a98", glatt([[88, -55.5], [93, -54.5], [105, -49.5], [115, -43.5], [88, -43]]));
+  p.vieleck(glas, glatt([[49, -53.5], [64, -56], [84, -56], [84, -43], [49, -43]]));
+  p.vieleck(glas, glatt([[24, -44.5], [33, -49.5], [46, -53], [46, -43.5]]));
+  // Turkish-Airlines-Aufkleber in den zwei hintersten Fenstern
+  p.wort("TURKISH", "#ffffff", LINKS + 54, BODEN - 54);
+  p.wort("AIRLINES", "#ffffff", LINKS + 51, BODEN - 48);
+  p.ellipse("#e02030", LINKS + 40, BODEN - 48, 4, 4);
+  p.linie("#ffffff", LINKS + 37, BODEN - 47, LINKS + 41, BODEN - 49);
+  p.linie("#ffffff", LINKS + 41, BODEN - 49, LINKS + 43, BODEN - 47);
+  for (const [x, o] of [[86, 42], [120, 42], [52, 30]]) p.linie("#050508", LINKS + x, BODEN - o, LINKS + x - (x === 52 ? -3 : 1), BODEN - 9);
+  for (const x of [62, 98]) p.rect("#6a7086", LINKS + x, BODEN - 36, 11, 2);
+  p.rect("#1c1c24", LINKS + 113, BODEN - 47, 10, 6);
+  p.rect("#5a6074", LINKS + 113, BODEN - 47, 9, 1);
+  p.vieleck("#dfe8f6", glatt([[158, -35], [168, -33], [175, -27], [165, -27]])); // Scheinwerfer mit Lichtringen
+  p.rect("#ffd98a", LINKS + 166, BODEN - 31, 3, 3);
+  p.rect("#8d919c", LINKS + 176, BODEN - 27, 2, 9); // Niere
+  p.vieleck("#b3202c", glatt([[2, -39], [18, -38], [15, -34], [6, -32], [1, -30]]));
+  p.rect("#ff8a7a", LINKS + 4, BODEN - 37, 9, 1);
+  p.rect("#c9ccd6", LINKS, BODEN - 9, 7, 3); // Endrohr
+  for (const x of [39, 144]) {
+    p.ellipse("#050508", LINKS + x, BODEN - 16, 18, 17);
+    p.ellipse("#0b0b10", LINKS + x, BODEN - 16, 16, 16);
+    p.ellipse("#e6e9ee", LINKS + x, BODEN - 16, 14, 14); // Chromrand, kaum noch Reifen
+    p.ellipse("#24262e", LINKS + x, BODEN - 16, 12, 12);
+    p.rect("#d0202c", LINKS + x + 3, BODEN - 22, 3, 7);
+    for (let i = 0; i < 10; i++) {
+      const w = winkel + (i / 10) * Math.PI * 2;
+      p.linie(i % 2 ? "#f4f6fa" : "#b8bcc8", LINKS + x, BODEN - 16, LINKS + x + Math.cos(w) * 12, BODEN - 16 + Math.sin(w) * 12, 2);
+    }
+    p.ellipse("#1f4fa8", LINKS + x, BODEN - 16, 2, 2);
+    p.rect("#ffffff", LINKS + x - 1, BODEN - 17);
+  }
+}
+
+const MODELLE = { tesla, audi, x6 };
 const fertig = new Map();
 
 /** Autobild; stufe dreht die Räder (0 bis 5). */
@@ -175,3 +224,22 @@ export function autoBild(modell, { stufe = 0, licht = false, nachLinks = false }
   }
   return fertig.get(schluessel);
 }
+
+/** Der Tesla blinkt beim Aufsperren, fährt über die Straße nach links davon und kommt von rechts an. */
+export function zeichneTesla(ctx, s, zeit, x, y) {
+  const blinkt = s.teslaBlinkt && Math.floor(zeit / 220) % 2 === 0;
+  let weg = 0, spur = 0; // spur: 0 = geparkt, 1 = auf der Fahrbahn
+  if (s.teslaFaehrtSeit !== null) {
+    const t = Math.max(0, zeit - s.teslaFaehrtSeit) / 1000;
+    weg = t ** 2 * -130;
+    spur = Math.min(1, t * 1.6);
+  } else if (s.teslaKommtSeit !== null) {
+    const rest = 1 - Math.min(1, Math.max(0, zeit - s.teslaKommtSeit) / ANKUNFT);
+    weg = rest ** 2 * 420;
+    spur = Math.min(1, rest * 1.8);
+  }
+  if (weg < -700) return;
+  const stufe = (Math.floor(weg / 3) % 4 + 4) % 4;
+  ctx.drawImage(autoBild("tesla", { stufe, licht: blinkt || spur > 0, nachLinks: true }), Math.round(x + weg), Math.round(y + spur * 38));
+}
+export const ANKUNFT = 1700; // Millisekunden
