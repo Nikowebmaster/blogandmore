@@ -2,7 +2,7 @@
 import { figurBild, liegendBild, FUSS_X, FUSS_Y, GEHBILDER } from "./figur.js";
 import { BODEN, DINGE, dingBei, HUEGEL, RAUM_BREITE, RAUM_HOEHE, zeichneRaum } from "./raum.js";
 import { schalteMusik, wecke } from "./musik.js";
-import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, standardSpruch, START, STOLPERN, VERBEN } from "./geschichte.js";
+import { GEGENSTAENDE, KOMBINATIONEN, POSE_SPRUECHE, REAKTIONEN, SELBST, standardSpruch, START, STOLPERN, VERBEN, ZU_FINSTER } from "./geschichte.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("mg-bild"), buehne = $("mg-buehne"), sprache = $("mg-sprache");
@@ -17,6 +17,7 @@ const neuerZustand = () => ({
   rucksack: false, tuerOffen: false, musikAn: false,
   kleidung: "alltag", handyGenommen: false, fernseherAn: false, broesel: false,
   teppichOffen: false, messerGenommen: false, gestolpert: false,
+  lichtAus: false, pultladeOffen: false, buchAmTisch: false, buchOffen: false, geldGenommen: false,
 });
 
 let s, held, inventar, verb, erstes, unterMaus, kameraX, sichtBreite = 320;
@@ -93,24 +94,31 @@ async function greif() {
   held.greift = false;
 }
 
+const kurzePause = (ms) => new Promise((weiter) => { // per Klick überspringbar
+  const ende = () => { clearTimeout(uhr); gespraech = null; weiter(); };
+  const uhr = setTimeout(ende, ms);
+  gespraech = { ende };
+});
+
 // Die Pose: doppelte Fingerpistolen, Daumen hoch, Grinsen
 async function pose(text) {
   held.blick = "vorne";
   held.pose = true;
   if (text) await sag(text);
-  else {
-    await new Promise((weiter) => { // ohne Text: kurz halten, per Klick überspringbar
-      const ende = () => { clearTimeout(uhr); gespraech = null; weiter(); };
-      const uhr = setTimeout(ende, 1700);
-      gespraech = { ende };
-    });
-  }
+  else await kurzePause(1700);
   held.pose = false;
 }
 
 function musik(an) {
   s.musikAn = an;
   schalteMusik(an);
+}
+
+// Ein paar Sekunden aufs Handy schauen, per Klick überspringbar
+async function tippen() {
+  held.tippt = performance.now();
+  await kurzePause(3500);
+  held.tippt = null;
 }
 
 function fernsehen(an) {
@@ -154,7 +162,7 @@ async function ende() {
   $("mg-neustart").focus({ preventScroll: true });
 }
 
-const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, umziehen, liegen, zappeln, hat: (id) => inventar.includes(id) };
+const spiel = { get s() { return s; }, sag, greif, gib, ende, pose, musik, fernsehen, tippen, umziehen, liegen, zappeln, hat: (id) => inventar.includes(id) };
 
 /* ---------- Handlungen ---------- */
 
@@ -232,6 +240,9 @@ function raumPunkt(ereignis) {
 const trifftHeld = (x, y) => Math.abs(x - held.x) < 12 && y > held.y - 76 && y < held.y - 26;
 
 let naechsterSpruch = 0;
+const zuFinster = (id) => s.lichtAus && !DINGE[id].leuchtet;
+const nameVon = (id) => (zuFinster(id) ? "etwas im Finstern" : DINGE[id].name);
+
 function buehnenKlick(ereignis, erzwungenesVerb) {
   wecke(); // Ton darf der Browser erst nach einem Klick abspielen
   letzteAktion = performance.now();
@@ -255,9 +266,14 @@ function buehnenKlick(ereignis, erzwungenesVerb) {
     geheZu(x, y);
     return;
   }
-  unterMaus = DINGE[id].name;
+  unterMaus = nameVon(id);
   if (erzwungenesVerb) { verb = v; erstes = null; zeigeVerben(); zeigeInventar(); }
   zeigeSatz();
+  if (zuFinster(id) && v !== "gehe") {
+    waehleVerb("gehe");
+    eigenerSpruch(ZU_FINSTER);
+    return;
+  }
   handle(id, v, v === "benutze" ? erstes : null);
 }
 
@@ -330,8 +346,30 @@ function zeitvertreib(wartezeit) {
   if (t < KRATZEN) return Math.floor(t / 160) % 2 ? "kratzen1" : "kratzen0";
   t -= KRATZEN + PAUSE;
   if (t < 0) return null;
-  if (t < HANDGRIFF || t > HANDY - HANDGRIFF) return "tasche";
+  return handyBild(t, HANDY);
+}
+
+function handyBild(t, dauer) {
+  if (t < HANDGRIFF || t > dauer - HANDGRIFF) return "tasche";
   return Math.floor(t / 230) % 3 === 1 ? "handy1" : "handy0";
+}
+
+// Ohne Licht ist auch die Figur nur ein Schatten
+const dunkleBilder = new WeakMap();
+function beleuchtet(bild) {
+  if (!s.lichtAus) return bild;
+  if (!dunkleBilder.has(bild)) {
+    const dunkel = document.createElement("canvas");
+    dunkel.width = bild.width;
+    dunkel.height = bild.height;
+    const c = dunkel.getContext("2d");
+    c.drawImage(bild, 0, 0);
+    c.globalCompositeOperation = "source-atop";
+    c.fillStyle = "rgba(5, 5, 18, 0.8)";
+    c.fillRect(0, 0, dunkel.width, dunkel.height);
+    dunkleBilder.set(bild, dunkel);
+  }
+  return dunkleBilder.get(bild);
 }
 
 // Linke obere Ecke des gedrehten Figurenbilds im Bett
@@ -343,7 +381,7 @@ function bildSchritt(zeit) {
   vorher = zeit;
   // Solange etwas passiert, beginnt die Wartezeit immer wieder von vorne
   if (beschaeftigt || ziel || gespraech) letzteAktion = zeit;
-  const vertreib = zeitvertreib(zeit - letzteAktion);
+  const vertreib = held.tippt !== null ? handyBild(zeit - held.tippt, 3500) : zeitvertreib(zeit - letzteAktion);
   if (vertreib) held.blick = "vorne";
   bewege(dt);
   kameraX += (kameraZiel() - kameraX) * Math.min(1, dt * 5);
@@ -353,11 +391,11 @@ function bildSchritt(zeit) {
   const fx = Math.round(held.x), fy = Math.round(held.y);
   if (held.liegt) {
     const wackeln = held.zappelt ? Math.round(Math.sin(zeit / 45)) : 0;
-    ctx.drawImage(liegendBild({
+    ctx.drawImage(beleuchtet(liegendBild({
       kleidung: s.kleidung,
       blinzelt: !held.zappelt,
       spricht: held.spricht && Math.floor(zeit / 130) % 2 === 0,
-    }), LIEGT.x + wackeln, LIEGT.y + (held.zappelt ? Math.floor(zeit / 110) % 2 : 0));
+    })), LIEGT.x + wackeln, LIEGT.y + (held.zappelt ? Math.floor(zeit / 110) % 2 : 0));
     stelleSpracheAuf();
     requestAnimationFrame(bildSchritt);
     return;
@@ -366,7 +404,7 @@ function bildSchritt(zeit) {
   ctx.fillRect(fx - 13, fy, 27, 2);
   ctx.fillRect(fx - 9, fy + 2, 19, 1);
   const stolpert = held.stolpertSeit !== null;
-  const figur = figurBild({
+  const figur = beleuchtet(figurBild({
     // Mit dem Rücken zu uns sieht man keinen Mund: beim Reden umdrehen
     blick: held.spricht && held.blick === "hinten" ? "vorne" : held.blick,
     gehbild: ziel && !held.haelt ? Math.floor(held.strecke / 5) % GEHBILDER : null,
@@ -377,7 +415,7 @@ function bildSchritt(zeit) {
     pose: held.pose && !ziel ? Math.floor(zeit / 220) % 2 : null,
     zeitvertreib: vertreib,
     kleidung: s.kleidung,
-  });
+  }));
   if (stolpert) { // kurz nach vorne kippen und wieder fangen
     const t = klemme((zeit - held.stolpertSeit) / STOLPERZEIT, 0, 1);
     ctx.save();
@@ -407,7 +445,7 @@ function passeGroesseAn() {
 async function neustart() {
   const meineRunde = ++runde;
   s = neuerZustand();
-  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null };
+  held = { x: 262, y: 142, blick: "vorne", strecke: 0, spricht: false, greift: false, pose: false, liegt: false, zappelt: false, haelt: false, stolpertSeit: null, tippt: null };
   musik(false);
   letzteAktion = performance.now();
   inventar = [];
@@ -444,7 +482,7 @@ canvas.addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch" || beschaeftigt || ziel) return;
   const { x, y } = raumPunkt(e);
   const id = dingBei(x, y, s);
-  unterMaus = id && !(DINGE[id].amBoden && verb === "gehe") ? DINGE[id].name : "";
+  unterMaus = id && !(DINGE[id].amBoden && verb === "gehe") ? nameVon(id) : "";
   zeigeSatz();
 });
 sprache.addEventListener("click", () => gespraech?.ende());

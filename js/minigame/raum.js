@@ -9,7 +9,8 @@ const WAND = "#6aa596", WAND_STREIF = "#74b0a0", WAND_DUNKEL = "#4d8577";
 const HOLZ = "#8d5a34", HOLZ_HELL = "#b27a48", HOLZ_DUNKEL = "#5f3a22", HOLZ_TIEF = "#3e2517";
 const LEISTE = "#efe0c0", LEISTE_DUNKEL = "#c4ae86";
 
-// Antippbare Dinge. flaeche: x, y, Breite, Höhe. ziel: wohin die Figur dafür geht.
+// Antippbare Dinge. flaeche: x, y, Breite, Höhe (oder Funktion des Zustands).
+// ziel: wohin die Figur dafür geht. leuchtet: auch ohne Licht zu erkennen.
 export const DINGE = {
   schluessel: { name: "Schlüssel", flaeche: [233, 67, 9, 9], ziel: [206, 130], blick: "hinten", sichtbar: (s) => !s.schluesselGenommen },
   kaktus: { name: "Kaktus", flaeche: [215, 62, 28, 26], ziel: [206, 130], blick: "hinten" },
@@ -24,24 +25,29 @@ export const DINGE = {
   outfitAlltag: { name: "Weste und Jeans", flaeche: [70, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "alltag" },
   outfitHemd: { name: "Hemd und Sakkohose", flaeche: [85, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "hemd" },
   outfitBade: { name: "Badehose und Schlapfen", flaeche: [100, 41, 15, 60], ziel: [56, 130], blick: "hinten", sichtbar: (s) => s.kastenOffen && s.kleidung !== "bade" },
+  lichtschalter: { name: "Lichtschalter", flaeche: [384, 56, 16, 21], ziel: [374, 131], blick: "hinten", leuchtet: true },
+  geld: { name: "Geld", flaeche: [453, 77, 9, 8], ziel: [424, 131], blick: "hinten", sichtbar: (s) => s.buchOffen && !s.geldGenommen },
+  buch: { name: "Buch", flaeche: (s) => (s.buchAmTisch ? [439, 77, 23, 12] : [447, 91, 17, 6]), ziel: [424, 131], blick: "hinten", sichtbar: (s) => s.buchAmTisch || s.pultladeOffen },
+  pultlade: { name: "Schreibtischlade", flaeche: [445, 94, 22, 13], ziel: [424, 131], blick: "hinten" },
   handy: { name: "Handy", flaeche: [391, 80, 13, 9], ziel: [380, 131], blick: "hinten", sichtbar: (s) => !s.handyGenommen },
-  computer: { name: "PC", flaeche: [405, 54, 56, 35], ziel: [390, 131], blick: "hinten" },
-  fernseher: { name: "Fernseher", flaeche: [482, 48, 60, 52], ziel: [468, 131], blick: "hinten" },
+  computer: { name: "PC", flaeche: [405, 54, 33, 35], ziel: [390, 131], blick: "hinten", leuchtet: true },
+  fernseher: { name: "Fernseher", flaeche: [482, 48, 60, 52], ziel: [468, 131], blick: "hinten", leuchtet: true },
   tvkasten: { name: "Fernsehkastl", flaeche: [478, 100, 68, 26], ziel: [468, 131], blick: "hinten" },
-  flughafen: { name: "Fenster zum Flughafen", flaeche: [552, 14, 82, 76], ziel: [560, 130], blick: "hinten" },
+  flughafen: { name: "Fenster zum Flughafen", flaeche: [552, 14, 82, 76], ziel: [560, 130], blick: "hinten", leuchtet: true },
   poster: { name: "Knight-Rider-Poster", flaeche: [313, 18, 62, 46], ziel: [344, 131], blick: "hinten" },
   kasten: { name: "Kasten", flaeche: [66, 28, 52, 98], ziel: [56, 130], blick: "hinten" },
   bett: { name: "Bett", flaeche: [302, 78, 80, 49], ziel: [342, 131], blick: "hinten" },
   schreibtisch: { name: "Schreibtisch", flaeche: [390, 89, 78, 38], ziel: [430, 131], blick: "hinten" },
   tuer: { name: "Tür", flaeche: [16, 34, 46, 91], ziel: [40, 129], blick: "hinten" },
-  fenster: { name: "Fenster", flaeche: [198, 14, 96, 74], ziel: [262, 129], blick: "hinten" },
+  fenster: { name: "Fenster", flaeche: [198, 14, 96, 74], ziel: [262, 129], blick: "hinten", leuchtet: true },
   heizung: { name: "Heizung", flaeche: [208, 96, 76, 26], ziel: [262, 129], blick: "hinten" },
 };
 
 export function dingBei(x, y, zustand, toleranz = 0) {
   const treffer = Object.entries(DINGE).filter(([, d]) => !d.sichtbar || d.sichtbar(zustand));
   for (let t = 0; t <= toleranz; t += 3) {
-    for (const [id, { flaeche: [fx, fy, b, h] }] of treffer) {
+    for (const [id, { flaeche }] of treffer) {
+      const [fx, fy, b, h] = typeof flaeche === "function" ? flaeche(zustand) : flaeche;
       if (x >= fx - t && x < fx + b + t && y >= fy - t && y < fy + h + t) return id;
     }
   }
@@ -388,6 +394,45 @@ function schreibtisch(p, s) {
   p.rect(HOLZ_DUNKEL, 446, 94, 20, 33);
   for (const y of [96, 106, 116]) p.rect(HOLZ, 447, y, 18, 9), p.rect("#f2c84b", 453, y + 4, 5, 1);
   p.raster(HOLZ_TIEF, 396, 119, 50, 6);
+  // Der PC-Tower steht unter dem Tisch
+  p.rect("#8d8470", 432, 96, 13, 30);
+  p.rect("#d8cdb2", 431, 95, 13, 31);
+  p.rect("#a89d84", 433, 98, 9, 3);
+  p.rect("#17171f", 434, 104, 7, 1);
+  p.rect("#a89d84", 435, 111, 5, 5);
+  for (const y of [119, 121, 123]) p.rect("#8d8470", 433, y, 9, 1);
+  if (s.pultladeOffen) {
+    p.rect("#24150d", 447, 93, 18, 6);
+    if (!s.buchAmTisch) {
+      p.rect("#7a1f2b", 449, 92, 14, 6);
+      p.rect("#f2c84b", 451, 94, 10, 1);
+      p.rect("#efe6cf", 462, 93, 1, 4);
+    }
+    p.rect(HOLZ_DUNKEL, 445, 98, 22, 10);
+    p.rect("#b0774a", 446, 98, 20, 9);
+    p.rect("#cf9763", 446, 98, 20, 1);
+    p.rect("#f2c84b", 453, 102, 6, 2);
+    p.raster(HOLZ_TIEF, 447, 108, 18, 2);
+  }
+  if (s.buchOffen) { // aufgeschlagen, rechts das ausgeschnittene Fach
+    p.rect("#7a1f2b", 439, 78, 23, 10);
+    p.rect("#fff4dc", 440, 77, 10, 10);
+    p.rect("#fff4dc", 451, 77, 10, 10);
+    p.rect("#c4ae86", 450, 77, 1, 10);
+    for (const y of [79, 81, 83, 85]) p.rect("#a89d84", 442, y, 7, 1);
+    p.rect("#3e2517", 453, 79, 7, 6);
+    if (!s.geldGenommen) {
+      p.rect("#e08a3a", 453, 80, 7, 4);
+      p.rect("#ffc98a", 453, 80, 7, 1);
+      p.rect("#fff4dc", 456, 80, 1, 4);
+    }
+  } else if (s.buchAmTisch) {
+    p.rect("#7a1f2b", 440, 82, 20, 6);
+    p.rect("#a8323f", 440, 82, 20, 1);
+    p.rect("#efe6cf", 442, 84, 18, 3);
+    p.rect("#c4ae86", 442, 85, 18, 1);
+    p.rect("#f2c84b", 440, 83, 1, 4);
+  }
   // PC: Röhrenmonitor, Tastatur, Maus und Tower
   p.rect("#8d8470", 406, 55, 32, 26);
   p.rect("#d8cdb2", 405, 54, 32, 25);
@@ -400,16 +445,8 @@ function schreibtisch(p, s) {
   p.rect("#d8cdb2", 404, 85, 30, 2);
   for (let x = 405; x < 433; x += 3) p.rect("#8d8470", x, 86, 2, 1);
   p.rect("#d8cdb2", 438, 86, 4, 2);
-  p.rect("#8d8470", 446, 58, 15, 30);
-  p.rect("#d8cdb2", 445, 57, 15, 31);
-  p.rect("#efe6cf", 445, 57, 15, 1);
-  p.rect("#a89d84", 447, 60, 11, 3);
-  p.rect("#a89d84", 447, 65, 11, 3);
-  p.rect("#17171f", 448, 66, 9, 1);
-  p.rect("#a89d84", 450, 73, 5, 5);
-  for (const y of [81, 83, 85]) p.rect("#8d8470", 447, y, 11, 1);
-  p.rect("#3f6fb0", 462, 82, 5, 6); // Häferl
-  p.rect("#6f9bd1", 462, 82, 5, 1);
+  p.rect("#3f6fb0", 463, 82, 5, 6); // Häferl
+  p.rect("#6f9bd1", 463, 82, 5, 1);
   if (!s.handyGenommen) {
     p.rect("#0c0c12", 392, 85, 11, 3);
     p.rect("#7fd4f2", 393, 85, 9, 1);
@@ -687,6 +724,48 @@ function vorderbild(s) {
   return vorne;
 }
 
+// Gut sichtbarer Schalter; im Finstern leuchtet er
+function lichtschalter(p, s, zeit) {
+  if (s.lichtAus) {
+    const puls = 0.16 + 0.05 * Math.sin(zeit / 400);
+    for (const r of [17, 13, 9]) p.ellipse(`rgba(255, 170, 70, ${puls})`, 391, 66, r, r);
+  }
+  p.rect("#5c4a30", 385, 58, 14, 18);
+  p.rect(s.lichtAus ? "#ffd9a0" : "#fffaf0", 384, 57, 14, 18);
+  p.rect(s.lichtAus ? "#e09a4a" : "#c4ae86", 387, 60, 8, 12);
+  if (s.lichtAus) {
+    p.rect("#fff0c8", 388, 61, 6, 5);
+    p.rect("#ffc46a", 388, 66, 6, 5);
+    p.rect("#ff5a2a", 390, 68, 2, 2);
+  } else {
+    p.rect("#e2d6ba", 388, 61, 6, 5);
+    p.rect("#ffffff", 388, 66, 6, 5);
+    p.rect("#ff7a4a", 390, 62, 2, 2);
+  }
+}
+
+// Finsternis über dem Zimmer. Fenster, Fernseher und Bildschirm bleiben heller.
+let finster = null, finsterFuer = "";
+function finsternis(s) {
+  const schluessel = JSON.stringify(s);
+  if (schluessel === finsterFuer) return finster;
+  finster = leinwand(RAUM_BREITE, RAUM_HOEHE);
+  const c = finster.getContext("2d");
+  c.fillStyle = "rgba(5, 5, 18, 0.9)";
+  c.fillRect(0, 0, RAUM_BREITE, RAUM_HOEHE);
+  const hell = [[201, 17, 43, 69, 0.6], [248, 17, 43, 69, 0.6], [557, 18, 72, 66, 0.55], [408, 57, 26, 18, 0.15]];
+  if (s.fernseherAn) hell.push([TV.x, TV.y, TV.b, TV.h, 0], [476, 127, 74, 20, 0.75]);
+  if (s.musikAn) hell.push([138, 73, 15, 5, 0]);
+  if (!s.handyGenommen) hell.push([393, 85, 9, 1, 0.2]);
+  for (const [x, y, b, h, alpha] of hell) {
+    c.clearRect(x, y, b, h);
+    c.fillStyle = `rgba(5, 5, 18, ${alpha})`;
+    c.fillRect(x, y, b, h);
+  }
+  finsterFuer = schluessel;
+  return finster;
+}
+
 /** Zeichnet den Raum; zeit in Millisekunden steuert alles Bewegte. */
 export function zeichneRaum(ctx, s, zeit) {
   const p = stift(ctx);
@@ -752,5 +831,7 @@ export function zeichneRaum(ctx, s, zeit) {
   p.rect("#24408f", 412, 61, 18, 2);
   p.rect("#8d8470", 414, 66, 14, 2);
   p.rect("#59c24a", 414, 66, Math.floor(zeit / 900) % 14, 2);
-  if (zeit % 500 < 250) p.rect("#59c24a", 457, 70, 1, 1);
+  if (zeit % 500 < 250) p.rect("#59c24a", 440, 107, 1, 1);
+  if (s.lichtAus) ctx.drawImage(finsternis(s), 0, 0);
+  lichtschalter(p, s, zeit);
 }

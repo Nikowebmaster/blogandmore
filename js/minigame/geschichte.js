@@ -16,7 +16,8 @@ export const GEGENSTAENDE = {
   zange: { name: "Grillzange", schau: "Eine Grillzange. Verlängert den Arm und das Leben." },
   schluessel: { name: "Schlüssel", schau: "Mein Wohnungsschlüssel. Riecht leicht nach Kaktus." },
   messer: { name: "Buttermesser", schau: "Ein Buttermesser. Stumpf, aber motiviert." },
-  handy: { name: "Handy", schau: "Mein Handy. Damit sperr ich auch den schwarzen Tesla vor der Tür auf." },
+  geld: { name: "Geld", schau: "Ein Bündel Fünfziger. Riecht nach altem Papier und guten Ideen." },
+  handy: { name: "Handy", schau: "Mein Schlüssel zur Welt. Akku: ausreichend." },
   rucksack: { name: "Rucksack", schau: "Jause, Pflaster, Ladekabel. Ich bin bereit für alles." },
 };
 
@@ -48,7 +49,7 @@ export function standardSpruch(verb) {
 /*
  * Für jedes Ding: Verb → Text, Liste von Texten oder Funktion.
  * Funktionen bekommen das Spiel "g" mit: g.s (Zustand), g.sag(), g.greif(),
- * g.gib(), g.musik(), g.fernsehen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) und g.ende().
+ * g.gib(), g.musik(), g.fernsehen(), g.tippen(), g.umziehen(), g.liegen(), g.pose() (Fingerpistolen mit Grinsen) und g.ende().
  */
 const lade = async (g, auf) => {
   if (g.s.ladeOffen === auf) return g.sag(auf ? "Die ist schon offen." : "Die ist schon zu.");
@@ -86,6 +87,31 @@ const teppichEcke = (auf) => async (g) => {
   if (auf && !g.s.messerGenommen) await g.sag("Ein Buttermesser! Wer legt denn so was unter den Teppich?");
 };
 
+export const ZU_FINSTER = "Ich seh ja die Hand vor Augen nicht. Zuerst brauch ich Licht.";
+
+const lichtUmschalten = async (g) => {
+  await g.greif();
+  g.s.lichtAus = !g.s.lichtAus;
+  await g.sag(g.s.lichtAus ? "Hier ist es ja finster wie in einem Kuhoasch" : "Schon besser.");
+};
+
+const pultlade = (auf) => async (g) => {
+  if (g.s.pultladeOffen === auf) return g.sag(auf ? "Die Lade ist schon offen." : "Die Lade ist schon zu.");
+  await g.greif();
+  g.s.pultladeOffen = auf;
+  if (auf) await g.sag(g.s.buchAmTisch ? "Jetzt ist sie leer." : "Da liegt ein Buch drin.");
+};
+
+const buchAufschlagen = async (g) => {
+  if (!g.s.buchAmTisch) return g.sag("Zuerst nehm ich es einmal aus der Lade.");
+  if (g.s.buchOffen) return g.sag(g.s.geldGenommen ? "Das Geheimfach ist leer." : "Es ist schon offen. Und im Geheimfach liegt Geld!");
+  await g.greif();
+  g.s.buchOffen = true;
+  if (g.s.geldGenommen) return;
+  await g.sag("Moment. Da sind ja Seiten ausgeschnitten!");
+  await g.pose("Ein Geheimfach! Und es ist Geld drin!");
+};
+
 const fernsehen = async (g) => {
   await g.greif();
   g.fernsehen(!g.s.fernseherAn);
@@ -96,7 +122,8 @@ const handyNehmen = async (g) => {
   await g.greif();
   g.s.handyGenommen = true;
   g.gib("handy");
-  await g.sag("Mein Handy. Gleichzeitig der Schlüssel für den schwarzen Tesla vor der Tür.");
+  await g.sag("Ah mein Schlüssel zur Welt, gleich mal schauen was es Neues gibt");
+  await g.tippen();
 };
 
 const anziehen = (was, spruch) => async (g) => {
@@ -135,7 +162,7 @@ const rucksackNehmen = async (g) => {
 const hinaus = async (g) => {
   if (!g.s.tuerOffen) return;
   if (!g.s.rucksack) return g.sag("Halt, mein Rucksack! Ohne den geh ich nirgends hin.");
-  if (!g.hat("handy")) return g.sag("Halt, mein Handy! Ohne das geht der Tesla nicht auf.");
+  if (!g.hat("handy")) return g.sag("Halt, mein Handy! Ohne das geh ich nirgends hin.");
   return g.ende();
 };
 
@@ -210,6 +237,41 @@ export const REAKTIONEN = {
     druecke: "Zuerst nehm ich es einmal in die Hand.",
     rede: "Hallo? ... Niemand dran.",
   },
+  lichtschalter: {
+    schau: (g) => g.sag(g.s.lichtAus ? "Zum Glück leuchtet der im Finstern." : "Der Lichtschalter. Ein, aus. Mehr kann er nicht."),
+    benutze: lichtUmschalten, druecke: lichtUmschalten, oeffne: lichtUmschalten, schliesse: lichtUmschalten,
+    ziehe: "Den muss man drücken, nicht ziehen.",
+  },
+  pultlade: {
+    schau: (g) => g.sag(!g.s.pultladeOffen ? "Die Lade vom Computertisch. Was war da noch einmal drin?" : g.s.buchAmTisch ? "Leer." : "Da liegt ein dickes Buch drin."),
+    oeffne: pultlade(true), ziehe: pultlade(true), benutze: (g) => pultlade(!g.s.pultladeOffen)(g),
+    schliesse: pultlade(false), druecke: pultlade(false),
+  },
+  buch: {
+    schau: (g) => g.sag(g.s.buchOffen ? "Innen ausgeschnitten. Ein perfektes Versteck." : "„Steuerrecht leicht gemacht“. Das schlägt garantiert niemand freiwillig auf."),
+    nimm: async (g) => {
+      if (g.s.buchAmTisch) return g.sag("Das lass ich am Tisch liegen.");
+      await g.greif();
+      g.s.buchAmTisch = true;
+      await g.sag("Ganz schön leicht für so ein dickes Buch. Ich leg es einmal auf den Tisch.");
+    },
+    benutze: buchAufschlagen, oeffne: buchAufschlagen,
+    schliesse: async (g) => {
+      if (!g.s.buchOffen) return g.sag("Es ist eh zu.");
+      await g.greif();
+      g.s.buchOffen = false;
+    },
+    rede: "Bücher reden nur, wenn man sie aufschlägt.",
+  },
+  geld: {
+    schau: "Lauter Fünfziger! Wer versteckt denn da sein Geld? ... Hoffentlich ich.",
+    nimm: async (g) => {
+      await g.greif();
+      g.s.geldGenommen = true;
+      g.gib("geld");
+      await g.sag("Das kann ich sicher noch brauchen.");
+    },
+  },
   fernseher: {
     schau: (g) => g.sag(g.s.fernseherAn ? "James Bond. Geschüttelt, nicht gerührt." : "Ein echter Röhrenfernseher. Schwerer als ich."),
     benutze: fernsehen, druecke: fernsehen, oeffne: fernsehen, schliesse: fernsehen,
@@ -245,7 +307,7 @@ export const REAKTIONEN = {
     schliesse: "Nicht ausschalten! Er ist gleich fertig.",
     rede: "Komm schon, nur noch drei Prozent.",
   },
-  schreibtisch: { schau: "Mein Schreibtisch. So aufgeräumt war er noch nie.", oeffne: "Da sind nur Kabel drin. Man wirft ja nie eins weg." },
+  schreibtisch: { schau: "Mein Schreibtisch. So aufgeräumt war er noch nie.", oeffne: pultlade(true), schliesse: pultlade(false) },
 };
 
 // Gegenstand aus dem Inventar mit etwas im Raum benutzen
@@ -273,6 +335,11 @@ export const KOMBINATIONEN = {
     schublade: "Die Schublade hat gar kein Schloss.",
   },
 };
+KOMBINATIONEN.geld = {
+  tuer: "Bestechen lässt sie sich nicht.",
+  buch: "Da war es lang genug drin.",
+  computer: "Online-Banking hab ich mir anders vorgestellt.",
+};
 KOMBINATIONEN.messer = {
   tuer: "Mit dem Buttermesser? Das klappt nur im Film.",
   kaktus: "Zu kurz. Da hab ich sofort wieder Stacheln im Finger.",
@@ -282,7 +349,7 @@ KOMBINATIONEN.messer = {
   bett: "Brösel hätten wir ja. Fehlt nur noch die Butter.",
 };
 KOMBINATIONEN.handy = {
-  tuer: "Das Handy sperrt nur den Tesla auf, nicht die Wohnung.",
+  tuer: "Das Handy kann viel. Diese Tür aufsperren kann es nicht.",
   computer: "Die zwei reden schon lange nicht mehr miteinander.",
 };
 KOMBINATIONEN.zange.schluessel = KOMBINATIONEN.zange.kaktus;
