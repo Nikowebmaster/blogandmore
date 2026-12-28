@@ -24,13 +24,17 @@ const KOPF = [
 
 const LEUTE = {
   marco: {
-    farben: { h: "#3a2a22", s: "#e8b08a", S: "#bd8060", l: "#f6c8a4", B: "#3a2a22", e: "#fff6ea", b: "#5a3d28", n: "#d99572", L: "#a85c4c" },
-    hemd: "#8fb4d8", hemdDunkel: "#5f86ac",
+    farben: { h: "#e3bd62", s: "#e8b08a", S: "#bd8060", l: "#f6c8a4", B: "#b08a3e", e: "#fff6ea", b: "#3f72b0", n: "#d99572", L: "#a85c4c" },
+    hemd: "#1f3f8f", hemdDunkel: "#16306f", breit: 4, streifen: true,
     drueber(p, x, y) {
-      // Verlegene Haare vom Schlafen, dazu ein gestreifter Pyjama
-      for (const [dx, dy, h] of [[-6, -2, 3], [-3, -3, 4], [1, -2, 3], [4, -4, 5], [7, -1, 3]]) p.rect("#3a2a22", x + dx, y + dy, 2, h);
-      for (let i = -12; i < 13; i += 4) p.rect("#e8f0f8", x + i, y + 21, 1, 30);
+      // Kurze blonde Haare, oben leicht aufgestellt
+      for (let i = -6; i < 7; i += 3) p.rect("#f3d88c", x + i, y - 1, 2, 3);
+      p.rect("#c79c45", x - 7, y + 3, 14, 1);
       for (const dx of [-5, 2]) p.rect("#bd8060", x + dx, y + 9, 3, 1); // schwere Lider
+      // Trainingsjacke: Stehkragen und Zipp
+      p.rect("#16306f", x - 6, y + 19, 12, 4);
+      p.rect("#e8b08a", x - 2, y + 19, 4, 3);
+      p.rect("#f4f4f8", x, y + 22, 1, 30);
     },
   },
   kebabmann: {
@@ -51,21 +55,26 @@ const LEUTE = {
 
 /** x = Mitte, y = Oberkante des Kopfes, bis = untere Kante (dahinter verschwindet die Figur). */
 export function zeichneMensch(ctx, p, wer, x, y, bis, { spricht = false, blinzelt = false, winkt = null } = {}) {
-  const { farben, hemd, hemdDunkel, drueber } = LEUTE[wer];
+  const { farben, hemd, hemdDunkel, drueber, breit = 0, streifen = false } = LEUTE[wer];
+  const halb = 13 + breit; // halbe Schulterbreite
   ctx.save();
   ctx.beginPath();
   ctx.rect(x - 40, y - 12, 80, bis - y + 12);
   ctx.clip();
-  p.rect("#1b1524", x - 14, y + 20, 28, 40);
-  p.rect(hemd, x - 13, y + 21, 26, 40);
-  p.rect(hemdDunkel, x - 9, y + 25, 1, 30);
-  p.rect(hemdDunkel, x + 8, y + 25, 1, 30);
+  p.rect("#1b1524", x - halb - 1, y + 20, halb * 2 + 2, 40);
+  p.rect(hemd, x - halb, y + 21, halb * 2, 40);
+  p.rect(hemdDunkel, x - halb + 5, y + 25, 1, 30);
+  p.rect(hemdDunkel, x + halb - 6, y + 25, 1, 30);
+  // Drei weiße Streifen am Ärmel
+  if (streifen) for (const i of [0, 2, 4]) p.rect("#f4f4f8", x - halb + i, y + 21, 1, 40), p.rect("#f4f4f8", x + halb - 1 - i, y + 21, 1, 40);
   p.rect(farben.S, x - 4, y + 17, 8, 6);
   if (winkt !== null) { // Arm zum Gruß
     const d = Math.round(Math.sin(winkt / 110) * 2);
-    p.linie("#1b1524", x + 11, y + 26, x + 19 + d, y + 11, 7);
-    p.linie(hemd, x + 11, y + 26, x + 19 + d, y + 12, 5);
-    p.rect(farben.s, x + 17 + d, y + 4, 5, 6);
+    const sx = x + halb - 2;
+    p.linie("#1b1524", sx, y + 26, sx + 8 + d, y + 11, 8);
+    p.linie(hemd, sx, y + 26, sx + 8 + d, y + 12, 6);
+    if (streifen) for (const i of [-2, 0, 2]) p.linie("#f4f4f8", sx + i, y + 25, sx + 8 + d + i, y + 11);
+    p.rect(farben.s, sx + 6 + d, y + 3, 5, 6);
   }
   p.rect("#1b1524", x - 8, y + 3, 16, 15);
   p.bild(KOPF, farben, x - 9, y);

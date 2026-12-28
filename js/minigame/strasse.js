@@ -473,6 +473,8 @@ function zeichne(ctx, s, zeit) {
   grossesVentil(p, s, zeit);
   if (!s.steinchenGenommen) steinchen(p);
   if (s.marcoDa) {
+    p.rect("#4a3a4c", 976, 56, 44, 34); // offene Balkontür, drinnen ist es dämmrig
+    p.rect("#6a4f58", 976, 56, 7, 34);
     zeichneMensch(ctx, p, "marco", MARCO.x, MARCO.y, 94, {
       spricht: s.redet === "marco" && Math.floor(zeit / 130) % 2 === 0, blinzelt: zeit % 2900 < 500, winkt: s.marcoWinkt ? zeit : null,
     });
