@@ -109,44 +109,48 @@ export function spieleSchritt(a, nummer, wann) {
   }
 }
 
-const WISCHER = 3, WISCHER_DAUER = 0.75;
+const WISCHER = 2, WISCHER_DAUER = 1.15;
 export const SCANNER_DAUER = WISCHER * WISCHER_DAUER; // Sekunden
 
-/** Aufsperrgeräusch: tiefes Surren, das hin und her wischt wie ein Lauflicht. */
+/** Aufsperrgeräusch: ein Hauch, der wie ein Lauflicht einmal hin und einmal zurück wischt. */
 export function scannerKlang(a, wann) {
+  // Eigenes, langes Rauschen: das kurze der Trommeln würde sich hörbar wiederholen
+  const luftBild = a.ctx.createBuffer(1, a.ctx.sampleRate * SCANNER_DAUER, a.ctx.sampleRate);
+  const daten = luftBild.getChannelData(0);
+  for (let i = 0; i < daten.length; i++) daten[i] = Math.random() * 2 - 1;
+
   for (let n = 0; n < WISCHER; n++) {
-    const start = wann + n * WISCHER_DAUER, mitte = start + WISCHER_DAUER * 0.45, ende = start + WISCHER_DAUER;
-    const tonhoehe = n % 2 ? 98 : 110; // Hin- und Rückweg klingen leicht verschieden
-    const sieb = a.ctx.createBiquadFilter(), huelle = a.ctx.createGain();
-    sieb.type = "bandpass";
-    sieb.Q.value = 3;
-    sieb.frequency.setValueAtTime(260, start);
-    sieb.frequency.exponentialRampToValueAtTime(1500, mitte);
-    sieb.frequency.exponentialRampToValueAtTime(260, ende);
+    const start = wann + n * WISCHER_DAUER, mitte = start + WISCHER_DAUER * 0.5, ende = start + WISCHER_DAUER;
+    const hoch = n % 2 ? 1150 : 1400; // Hin- und Rückweg klingen leicht verschieden
+    const huelle = a.ctx.createGain();
     huelle.gain.setValueAtTime(0.0001, start);
-    huelle.gain.linearRampToValueAtTime(0.5, start + 0.04);
-    huelle.gain.exponentialRampToValueAtTime(2.4, mitte);
-    huelle.gain.exponentialRampToValueAtTime(0.4, ende - 0.05);
+    huelle.gain.linearRampToValueAtTime(0.25, start + 0.1);
+    huelle.gain.exponentialRampToValueAtTime(1, mitte);
+    huelle.gain.exponentialRampToValueAtTime(0.2, ende - 0.1);
     huelle.gain.linearRampToValueAtTime(0.0001, ende);
-    sieb.connect(huelle).connect(a.summe);
-    for (const verstimmt of [-14, 0, 14]) {
-      const quelle = a.ctx.createOscillator();
-      quelle.type = "sawtooth";
-      quelle.detune.value = verstimmt;
-      quelle.frequency.setValueAtTime(tonhoehe, start);
-      quelle.frequency.exponentialRampToValueAtTime(tonhoehe * 1.5, mitte);
-      quelle.frequency.exponentialRampToValueAtTime(tonhoehe, ende);
-      quelle.connect(sieb);
-      quelle.start(start);
-      quelle.stop(ende);
-    }
-    const luft = a.ctx.createBufferSource(), luftLaut = a.ctx.createGain();
-    luft.buffer = a.rauschen;
-    luft.loop = true;
-    luftLaut.gain.value = 0.35;
-    luft.connect(luftLaut).connect(sieb);
-    luft.start(start);
-    luft.stop(ende);
+    huelle.connect(a.summe);
+
+    const luft = a.ctx.createBufferSource(), sieb = a.ctx.createBiquadFilter(), luftLaut = a.ctx.createGain();
+    luft.buffer = luftBild;
+    sieb.type = "bandpass";
+    sieb.Q.value = 1.6;
+    sieb.frequency.setValueAtTime(320, start);
+    sieb.frequency.exponentialRampToValueAtTime(hoch, mitte);
+    sieb.frequency.exponentialRampToValueAtTime(320, ende);
+    luftLaut.gain.value = 1.7;
+    luft.connect(sieb).connect(luftLaut).connect(huelle);
+    luft.start(start, n * WISCHER_DAUER, WISCHER_DAUER);
+
+    // Nur ganz leise ein weicher Ton darunter, damit es nach Gerät klingt und nicht nach Wind
+    const summen = a.ctx.createOscillator(), summenLaut = a.ctx.createGain();
+    summen.type = "triangle";
+    summen.frequency.setValueAtTime(105, start);
+    summen.frequency.exponentialRampToValueAtTime(150, mitte);
+    summen.frequency.exponentialRampToValueAtTime(105, ende);
+    summenLaut.gain.value = 0.1;
+    summen.connect(summenLaut).connect(huelle);
+    summen.start(start);
+    summen.stop(ende);
   }
 }
 
