@@ -35,9 +35,9 @@ const KOPF_SEITE = [
   "...gsSSsssssssssnn",
   "....ssssssssSssSS.",
   "....srssssssSsss..",
-  "....srrsssSmmmmm..",
-  "....srrrssSmwwwm..",
-  "....Srrrrrssmmm...",
+  "....srrssssmssss..",
+  "....srrrsssSmmmm..",
+  "....SrrrrrsssSS...",
   "....SSrrrrrrrrrr..",
   ".....SSrrrrrrrr...",
   "......SSSrrrrr....",
@@ -61,10 +61,10 @@ const KOPF_VORNE = [
   ".SSrssssllssssrSS.",
   "..srsssSnnSsssrs..",
   "..srsSsSSSSsSsrs..",
-  "..rrSmmmmmmmmSrr..",
-  "..rrSmwwwwwwmSrr..",
-  "...rrSmwwwwmSrr...",
-  "...rrrrSSSSrrrr...",
+  "..rrsmssssssmsrr..",
+  "..rrssmmmmmmssrr..",
+  "...rrssSSSSssrr...",
+  "...rrrrrrrrrrrr...",
   "....rrrrrrrrrr....",
   ".....SrrrrrrS.....",
 ];
@@ -272,7 +272,7 @@ function zeichneSeite(p, { gehbild, spricht, blinzelt, greift, rucksack }) {
 
 function kopf(p, bild, x, y, spricht, blinzelt, ansicht, grinst = false) {
   p.bild(bild, FARBEN, x, y);
-  if (grinst) { // breites Grinsen mit Lachfalten und leicht zugekniffenen Augen
+  if (grinst) { // nur in der Pose: breites Grinsen mit Lachfalten und leicht zugekniffenen Augen
     p.rect(FARBEN.m, x + 4, y + 17, 10, 1);
     p.rect(FARBEN.m, x + 3, y + 18, 12, 2);
     p.rect(FARBEN.m, x + 4, y + 20, 10, 1);
@@ -288,10 +288,10 @@ function kopf(p, bild, x, y, spricht, blinzelt, ansicht, grinst = false) {
   }
   if (ansicht === "seite") {
     if (blinzelt) p.rect(FARBEN.S, x + 11, y + 13, 3, 1);
-    if (spricht) p.rect(FARBEN.m, x + 11, y + 18, 5, 4), p.rect(FARBEN.w, x + 12, y + 18, 4, 1);
+    if (spricht) p.rect(FARBEN.m, x + 12, y + 19, 4, 2), p.rect(FARBEN.w, x + 13, y + 19, 3, 1);
   } else if (ansicht === "vorne") {
     if (blinzelt) for (const ax of [4, 11]) p.rect(FARBEN.S, x + ax, y + 13, 3, 1);
-    if (spricht) p.rect(FARBEN.m, x + 6, y + 18, 6, 4), p.rect(FARBEN.w, x + 6, y + 18, 6, 1);
+    if (spricht) p.rect(FARBEN.m, x + 7, y + 19, 4, 3), p.rect(FARBEN.w, x + 7, y + 19, 4, 1);
   }
 }
 
